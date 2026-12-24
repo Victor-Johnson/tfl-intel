@@ -58,17 +58,20 @@ currently uses synthetic fixture data; it is not a deployed live product.
 ## Reliability semantics
 
 One canonical status is selected for each line and five-minute polling bucket.
-A status other than `Good Service` is treated as disrupted in V1. Consecutive
-disrupted buckets form an episode; a return to good service resolves it, while
-a collection gap longer than ten minutes breaks continuity.
+Each bucket is good service, planned closure, unplanned disruption, or closed.
+Consecutive unplanned buckets form an episode; a return to good service
+resolves it, while closing time, a planned closure, or a collection gap longer
+than ten minutes ends it without a recovery.
 
 Observed uptime is:
 
 ```text
-good-service observed buckets / all observed buckets
+good-service buckets / observed buckets while the line was open
 ```
 
-It deliberately does not fill missing buckets as good or disrupted. Coverage
+The first version counted normal overnight closure as disruption, which
+understated Tube uptime by seven percentage points. [ADR 004](docs/adr/004-separate-closures-from-disruption.md)
+records the correction. The measure deliberately does not fill missing buckets as good or disrupted. Coverage
 is reported independently against the expected five-minute observations in
 each Europe/London calendar day (normally 288, or 276/300 on clock changes).
 The dashboard warns below 90% seven-day coverage and describes
@@ -130,10 +133,13 @@ still needs a clean remote CI run and deployment proof.
 
 - DuckDB keeps this single-host project simple and inexpensive; a warehouse
   would be the natural move for concurrent writers or horizontal scale.
-- Adding timetable and planned-work sources would allow scheduled operating
-  minutes and planned/unplanned disruption to be modelled separately.
-- Alert delivery is not yet integrated; freshness and failure signals already
-  expose the inputs an alerting service would consume.
+- The marts are rebuilt in full each run. [ADR 005](docs/adr/005-full-rebuild-over-incremental.md)
+  has the timings behind that choice and the point at which to revisit it.
+- Planned work is identified from TfL's status wording. A timetable source
+  would give exact operating hours.
+- A scheduled check outside the host alerts on stale served data. It exists
+  because [three failures went unnoticed](docs/incident-2026-09-silent-failures.md).
+  It does not cover a stale BI copy.
 - Operational raw history is capped at 400 days only after a verified daily
   backup restore. Off-host backup and production retention behavior remain to
   be proven.

@@ -134,7 +134,7 @@ still needs a clean remote CI run and deployment proof.
   minutes and planned/unplanned disruption to be modelled separately.
 - Alert delivery is not yet integrated; freshness and failure signals already
   expose the inputs an alerting service would consume.
-- Operational raw history is capped at 90 days only after a verified daily
+- Operational raw history is capped at 400 days only after a verified daily
   backup restore. Off-host backup and production retention behavior remain to
   be proven.
 - The dashboard intentionally avoids a frontend build system. A larger product

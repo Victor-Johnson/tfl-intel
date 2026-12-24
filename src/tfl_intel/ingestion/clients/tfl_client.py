@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from json import JSONDecodeError
 from typing import Any
 
 import httpx
@@ -19,7 +20,8 @@ from tfl_intel.config import Settings
 def _is_retryable(exc: BaseException) -> bool:
     """Retry transient failures; most client errors are permanent."""
 
-    if isinstance(exc, httpx.TimeoutException):
+    # TfL occasionally answers 200 with an empty or HTML body from its gateway.
+    if isinstance(exc, (httpx.TimeoutException, JSONDecodeError)):
         return True
     return isinstance(exc, httpx.HTTPStatusError) and (
         exc.response.status_code == 429 or exc.response.status_code >= 500
@@ -112,12 +114,12 @@ class TfLLineClient:
         wait=_wait_for_retry,
         reraise=True,
     )
-    def _send(self, url: str, params: dict[str, str]) -> httpx.Response:
-        """Issue one GET with bounded retries for transient responses."""
+    def _send(self, url: str, params: dict[str, str]) -> tuple[int, Any]:
+        """GET and decode JSON with bounded retries for transient responses."""
 
         response = self._client.get(url, params=params)
         response.raise_for_status()
-        return response
+        return response.status_code, response.json()
 
     def _get_json_list(
         self, path: str, *, params: dict[str, str] | None = None
@@ -128,7 +130,7 @@ class TfLLineClient:
 
         url = f"{self._base_url}{path}"
         try:
-            response = self._send(url, request_params)
+            status_code, payload = self._send(url, request_params)
         except httpx.TimeoutException as exc:
             msg = f"TfL Line API request timed out for {path}"
             raise RuntimeError(msg) from exc
@@ -138,15 +140,17 @@ class TfLLineClient:
                 f"with HTTP {exc.response.status_code}"
             )
             raise RuntimeError(msg) from exc
+        except JSONDecodeError as exc:
+            msg = f"TfL Line API returned a non-JSON body for {path}"
+            raise RuntimeError(msg) from exc
 
         self._logger.info(
             "tfl_line_api_response",
             endpoint=path,
-            status_code=response.status_code,
+            status_code=status_code,
             using_app_key=bool(self._app_key),
         )
 
-        payload = response.json()
         if not isinstance(payload, list):
             msg = f"TfL Line API response for {path} was not a list"
             raise ValueError(msg)

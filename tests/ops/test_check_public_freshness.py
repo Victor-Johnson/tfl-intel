@@ -31,3 +31,21 @@ def test_problems_are_reported(
 
     assert len(problems) == 1
     assert expected in problems[0]
+
+
+def test_pasted_whitespace_in_the_url_is_ignored(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    urls: list[str] = []
+
+    def fake_fetch(url: str) -> dict[str, object]:
+        urls.append(url)
+        return {**READY, "minutes_since_latest_success": 1}
+
+    monkeypatch.setattr(monitor, "fetch_json", fake_fetch)
+    monkeypatch.setenv("MONITOR_BASE_URL", " https://tfl.test/ \r\n")
+
+    monitor.main()
+
+    assert urls[0] == "https://tfl.test/ready"
+    assert "OK" in capsys.readouterr().out

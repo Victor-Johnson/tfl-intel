@@ -20,6 +20,8 @@ select
     count(*) as observation_count,
     count(*) filter (where status_category <> 'closed')
         as operating_observation_count,
+    count(*) filter (where status_category = 'planned')
+        as planned_closure_observation_count,
     count(*) filter (where is_disrupted) as disrupted_observation_count,
     round(
         100.0 * count(*) filter (where is_disrupted)

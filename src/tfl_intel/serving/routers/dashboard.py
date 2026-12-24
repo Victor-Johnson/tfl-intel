@@ -32,14 +32,14 @@ def _bi_workspace_link() -> str:
     if parsed.scheme not in {"http", "https"}:
         return ""
     label = (
-        "Open BI demo (fixture data)"
+        "Metabase demo (fixture data)"
         if settings.bi_dashboard_demo
-        else "Open BI workspace"
+        else "Metabase charts"
     )
     return (
-        '<p><a class="bi-link" href="'
+        '<a class="bi-link" href="'
         f'{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
-        f"{label} ↗</a></p>"
+        f"{label}</a>"
     )
 
 

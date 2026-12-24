@@ -60,6 +60,10 @@ stops. This is the latest *ingestion* run included in the DuckDB snapshot, not
 a separate BI publication timestamp. The Postgres BI copy is refreshed after
 each successful validation.
 
+The dashboard's trip planner estimates the chance of unplanned disruption from
+this mart, leaving planned closures out of the denominator. ADR 006 describes
+the model and its test results.
+
 The Metabase trip-time question groups this hourly mart over the previous 90
 **complete** local days. Its denominator is the expected five-minute slots in
 those hours, including missing and repeated daylight-saving hours. The

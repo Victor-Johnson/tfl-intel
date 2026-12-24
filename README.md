@@ -24,9 +24,11 @@ proof that service was good.
 - At the weekday and hour I usually travel, how often was disruption observed?
 - Were recent disruptions brief observations or longer sampled episodes?
 - Is there enough collected history to compare two lines fairly?
+- What is the chance of disruption on a line at a future date and time?
 
-This is historical context, not a route planner or a prediction. Check TfL's
-live journey planner before travelling. Overnight closure is left out of the
+The trip forecast is an estimate from past line status, not a route planner or
+a measure of crowding. [ADR 006](docs/adr/006-trip-forecast-model.md) shows how
+it was tested and where it is weak. Check TfL before travelling. Overnight closure is left out of the
 reliability figures, and planned closures are shown separately from unplanned
 disruption. A five-minute poll can miss shorter events.
 

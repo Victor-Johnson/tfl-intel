@@ -163,3 +163,41 @@ class NetworkDisruptionHeatmapResponse(BaseModel):
     operating_observation_count: int
     disrupted_observation_count: int
     disruption_pct: float | None = None
+
+
+ForecastOutcome = Literal[
+    "forecast",
+    "usually_closed",
+    "often_planned_closure",
+    "not_enough_history",
+    "no_service",
+]
+
+
+class ForecastHour(BaseModel):
+    hour: int
+    outcome: ForecastOutcome
+    chance_pct: float | None = None
+    planned_closure_pct: float | None = None
+
+
+class RecentMatchingDay(BaseModel):
+    service_date: date
+    disrupted_pct: float
+    planned_closure_pct: float
+
+
+class TripForecastResponse(BaseModel):
+    line_id: str
+    line_name: str
+    travel_date: date
+    hour: int
+    day_type: Literal["weekday", "weekend"]
+    outcome: ForecastOutcome
+    chance_pct: float | None = None
+    planned_closure_pct: float | None = None
+    line_average_pct: float | None = None
+    history_days: int
+    minimum_history_days: int
+    hours: list[ForecastHour]
+    recent: list[RecentMatchingDay]

@@ -29,6 +29,9 @@ async def test_dashboard_is_served(
     assert "/api/v1/lines/current-status" in response.text
     assert "Not enough data yet" in response.text
     assert "Modes compared" in response.text
+    assert "<h1>TfL Reliability</h1>" in response.text
+    assert "Plan a trip" in response.text
+    assert "not passenger crowding" in response.text
     assert '<a class="bi-link"' not in response.text
     assert "/reliability/daily?days=" in response.text
     assert "Day by day" in response.text
@@ -48,7 +51,7 @@ async def test_dashboard_links_to_labelled_local_bi_demo(
     response = await client.get("/dashboard")
 
     assert 'href="http://127.0.0.1:3001/dashboard/1"' in response.text
-    assert "Open BI demo (fixture data)" in response.text
+    assert "Metabase demo (fixture data)" in response.text
 
 
 @pytest.mark.anyio
@@ -64,7 +67,7 @@ async def test_dashboard_links_to_vetted_https_bi_workspace(
     response = await client.get("/dashboard")
 
     assert 'href="https://tfl-bi.victorjohnson.dev/dashboard/1"' in response.text
-    assert "Open BI workspace" in response.text
+    assert "Metabase charts" in response.text
     assert "fixture data" not in response.text
 
 

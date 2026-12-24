@@ -15,20 +15,18 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; color: var(--text); background: var(--bg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { width: min(1160px, calc(100% - 32px)); margin: auto; padding: 36px 0 56px; }
+    main { width: min(1160px, calc(100% - 32px)); margin: auto; padding: 22px 0 56px; }
     a { color: var(--link); }
     :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
-    h1 { margin: 0 0 6px; font-size: clamp(28px, 4.5vw, 42px); letter-spacing: -.03em; line-height: 1.1; }
+    h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; }
     h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
     p { margin: 0; }
     .muted { color: var(--muted); }
     .small { font-size: 13px; }
-    header { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
-    header > div:first-child { max-width: 640px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 6px 24px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
     .fresh { display: flex; align-items: center; gap: 8px; }
     .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--closed); }
     .dot.ok { background: var(--good); } .dot.stale { background: var(--unplanned); }
-    .bi-link { font-weight: 600; }
     .notice { padding: 12px 16px; margin-bottom: 20px; border: 1px solid var(--planned); border-radius: 10px; background: #2a2212; }
     .notice.error { border-color: var(--unplanned); background: #2c171a; }
     [hidden] { display: none !important; }
@@ -49,7 +47,14 @@
 
     .filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
     label { color: var(--muted); font-size: 14px; }
-    select { margin-left: 8px; min-height: 38px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+    select, input { margin-left: 8px; min-height: 38px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+    #plan-result { margin-top: 16px; }
+    .chance { font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+    #plan-charts h3 { margin: 20px 0 8px; font-size: 15px; }
+    .recent { display: flex; gap: 3px; align-items: end; }
+    .recent div { flex: 1 1 0; max-width: 56px; min-width: 0; font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
+    .recent .track { display: flex; flex-direction: column; justify-content: end; height: 56px; border-bottom: 1px solid var(--line); }
+    .recent .track i { flex: none; background: var(--c); }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 10px; }
     .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
     .stat b { display: block; font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
@@ -94,7 +99,7 @@
     #tip { position: fixed; z-index: 9; pointer-events: none; max-width: 270px; padding: 8px 11px; white-space: pre-line; font-size: 13px; background: #060a0f; border: 1px solid var(--line); border-radius: 8px; }
     @media (max-width: 760px) {
       .stats { grid-template-columns: repeat(2, 1fr); } .how { grid-template-columns: 1fr; }
-      .panel { padding: 14px; } main { width: calc(100% - 24px); padding-top: 24px; } section { margin-top: 28px; }
+      .panel { padding: 14px; } main { width: calc(100% - 24px); padding-top: 16px; } section { margin-top: 28px; }
       .board { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .stat b { font-size: 25px; }
     }
   </style>
@@ -102,18 +107,31 @@
 <body>
   <main>
     <header>
-      <div>
-        <h1>How reliable is your line?</h1>
-        <p class="muted">TfL shows how lines are running now. This keeps the history, and shows how much of it was actually collected.</p>
-      </div>
-      <div class="small">
-        <div class="fresh"><i class="dot" id="fresh-dot"></i><span id="fresh-text">Loading…</span></div>
-        <!-- BI_WORKSPACE_LINK -->
-      </div>
+      <h1>TfL Reliability</h1>
+      <div class="fresh small muted"><i class="dot" id="fresh-dot"></i><span id="fresh-text">Loading…</span></div>
     </header>
     <div class="notice" id="notice" role="status" hidden></div>
 
-    <section style="margin-top:0" aria-labelledby="board-title">
+    <section class="panel" style="margin-top:0" aria-labelledby="plan-title">
+      <h2 id="plan-title" style="margin-bottom:12px">Plan a trip</h2>
+      <form class="filters" id="plan-form">
+        <label>Line<select id="plan-line" required></select></label>
+        <label>Date<input type="date" id="plan-date" required></label>
+        <label>Time<select id="plan-hour"></select></label>
+      </form>
+      <div id="plan-result" aria-live="polite"></div>
+      <div id="plan-charts" hidden>
+        <h3 id="plan-day-title"></h3>
+        <div id="plan-day"></div>
+        <h3 id="plan-recent-title"></h3>
+        <div class="recent" id="plan-recent"></div>
+        <div class="legend" id="plan-legend" style="margin-top:8px"></div>
+        <details class="viewtable"><summary>View as table</summary><div class="scroll" id="plan-table"></div></details>
+      </div>
+      <p class="muted small" style="margin-top:14px">Based on past line status, not passenger crowding. It does not know about planned engineering work, strikes or bank holidays, and forecasts above 40% have tended to run high. <a href="https://tfl.gov.uk/status-updates/planned-track-closures">Check TfL's planned closures</a>.</p>
+    </section>
+
+    <section aria-labelledby="board-title">
       <div class="head"><h2 id="board-title">Status now</h2><span class="muted small" id="board-summary"></span></div>
       <div class="board" id="board"></div>
     </section>
@@ -166,6 +184,7 @@
         <a href="https://github.com/Victor-Johnson/tfl-intel/blob/main/PORTFOLIO.md">Case study</a>
         <a href="https://github.com/Victor-Johnson/tfl-intel">Source code</a>
         <a href="/docs">API docs</a>
+        <!-- BI_WORKSPACE_LINK -->
       </div>
     </section>
     <footer>
@@ -188,6 +207,7 @@
     const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
     const END = {recovered: "returned to good service", service_closed: "still disrupted at closing time",
       planned_closure: "became a planned closure", collection_gap: "end unknown, polls were missed", ongoing: "not seen to end yet"};
+    const PLAN_GAPS = {usually_closed: "Usually closed", often_planned_closure: "Often closed for planned work", not_enough_history: "Not enough history"};
     const STALE_MINUTES = 15;
 
     // Text always goes through textContent, so API values cannot inject markup.
@@ -372,6 +392,77 @@
       if (options.some(([value]) => value === previous)) select.value = previous;
     }
 
+    function renderPlan(plan) {
+      const when = new Date(`${plan.travel_date}T12:00:00Z`).toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
+      const at = `${plan.line_name} line, ${when}, ${hour(plan.hour)} to ${hour((plan.hour + 1) % 24)}`;
+      const kind = plan.day_type === "weekend" ? "weekend days" : "weekdays";
+      const reasons = {
+        no_service: ["No trains", "TfL does not normally run on Christmas Day."],
+        often_planned_closure: ["Often closed for planned work", `All or part of this line had a planned closure for ${Math.round(plan.planned_closure_pct)}% of the time it was checked at this hour on ${kind}. Check TfL before you travel.`],
+        usually_closed: ["Usually closed", `This line is normally shut at this time on ${kind}.`],
+        not_enough_history: ["Not enough history yet", plan.history_days < plan.minimum_history_days
+          ? `${plural(plan.history_days, "day")} collected for this line. A forecast needs at least ${plan.minimum_history_days}.`
+          : `Too few ${kind} have been collected at this time.`]};
+      const near = Math.max(5, 5 * Math.round((plan.chance_pct ?? 0) / 5)), gap = plan.chance_pct - plan.line_average_pct;
+      const [title, detail] = reasons[plan.outcome] ?? [plan.chance_pct < 2.5 ? "Under 5% chance of disruption" : `About ${near}% chance of disruption`,
+        `${Math.abs(gap) < 5 ? "About normal" : gap < 0 ? "Lower than normal" : "Higher than normal"} for this line, which was disrupted ${Math.round(plan.line_average_pct)}% of the time it was running.${plan.planned_closure_pct >= 10 ? ` All or part of it also had a planned closure for ${Math.round(plan.planned_closure_pct)}% of the time at this hour on ${kind}.` : ""}`];
+      $("plan-result").replaceChildren(el("p", {class: "muted small"}, at), el("p", {class: "chance"}, title), el("p", {class: "muted"}, detail));
+      $("plan-charts").hidden = !plan.hours.length;
+      if ($("plan-charts").hidden) return;
+      const sparse = plan.hours.filter((row) => row.chance_pct != null).length < 3;
+      $("plan-day-title").hidden = $("plan-day").hidden = sparse;
+      $("plan-day-title").textContent = `Chance of disruption through the day, ${kind}`;
+      if (!sparse) drawPlanDay(plan);
+      $("plan-recent-title").textContent = plan.recent.length ? `Last ${plan.recent.length} ${kind} collected at ${hour(plan.hour)}` : "";
+      $("plan-recent").replaceChildren(...plan.recent.map((row, i) => {
+        const bars = [["planned", row.planned_closure_pct], ["unplanned", row.disrupted_pct]].map(([key, value]) => { const bar = el("i", {color: CATS[key].color}); bar.style.height = `${value}%`; return bar; });
+        return el("div", {"data-tip": `${day(row.service_date, true)}\n${pct(row.disrupted_pct)} of the hour disrupted\n${pct(row.planned_closure_pct)} planned closure`}, el("div", {class: "track"}, ...bars), innerWidth > 760 || i % 4 === 0 ? day(row.service_date) : "\u00a0");
+      }));
+      $("plan-table").replaceChildren(table("Chance by hour", [["Hour"], ["Chance", true]], plan.hours.map((row) => [hour(row.hour), row.chance_pct == null ? (PLAN_GAPS[row.outcome]) : pct(row.chance_pct)])),
+        table("Past days at this time", [["Day"], ["Disrupted", true], ["Planned closure", true]], [...plan.recent].reverse().map((row) => [day(row.service_date, true), pct(row.disrupted_pct), pct(row.planned_closure_pct)])));
+    }
+    function drawPlanDay(plan) {
+      const W = Math.max(300, $("plan-day").clientWidth || 960), left = 42, top = 8, plot = 120, H = 154, slot = (W - left) / 24;
+      const max = plan.hours.some((row) => row.chance_pct > 50) ? 100 : 50;
+      const chart = svg("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Chance of disruption for each hour of the day. Use the table view for values."});
+      for (const v of [0, max / 2, max]) {
+        const y = top + plot * (1 - v / max);
+        chart.append(svg("line", {x1: left, x2: W, y1: y, y2: y, class: "grid"}), svg("text", {x: left - 6, y: y + 4, "text-anchor": "end"}, `${Math.round(v)}%`));
+      }
+      for (const row of plan.hours) {
+        const x = left + row.hour * slot, height = plot * (row.chance_pct ?? 0) / max, chosen = row.hour === plan.hour;
+        if (height) chart.append(svg("rect", {x: x + 1, y: top + plot - height, width: Math.min(28, slot - 2), height, rx: 2, fill: chosen ? RAMP[4] : RAMP[2]}));
+        if (row.hour % 3 === 0) chart.append(svg("text", {x: x + 1, y: H - 8}, String(row.hour).padStart(2, "0")));
+        chart.append(svg("rect", {x, y: top, width: slot, height: plot, class: "hit", "data-tip": `${hour(row.hour)}${chosen ? " (your trip)" : ""}\n${row.chance_pct == null ? (PLAN_GAPS[row.outcome]) : `${pct(row.chance_pct)} chance of disruption`}`}));
+      }
+      $("plan-day").replaceChildren(chart);
+    }
+    let planRequest = 0, planShown = null;
+    async function loadPlan() {
+      const request = ++planRequest, line = $("plan-line").value, date = $("plan-date").value;
+      if (!line || !$("plan-form").checkValidity()) {
+        planShown = null; $("plan-charts").hidden = true;
+        $("plan-result").replaceChildren(el("p", {class: "muted"}, line ? "Choose a date in the next 90 days." : "No lines collected yet.")); return;
+      }
+      try {
+        const plan = await getJson(`/api/v1/lines/${encodeURIComponent(line)}/forecast?travel_date=${date}&hour=${$("plan-hour").value}`);
+        if (request === planRequest) { planShown = plan; renderPlan(plan); }
+      } catch (error) {
+        if (request !== planRequest) return;
+        planShown = null; $("plan-charts").hidden = true;
+        $("plan-result").replaceChildren(el("p", {class: "muted"}, `The forecast could not be loaded (${error.message}).`));
+      }
+    }
+    function setUpPlan() {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23"}).formatToParts(new Date()).map((part) => [part.type, part.value]));
+      const today = `${parts.year}-${parts.month}-${parts.day}`;
+      Object.assign($("plan-date"), {min: today, max: shiftDay(today, 90), value: today});
+      $("plan-hour").replaceChildren(...Array.from({length: 24}, (_, h) => el("option", {value: h}, hour(h))));
+      $("plan-hour").value = Number(parts.hour);
+      $("plan-form").addEventListener("submit", (event) => event.preventDefault());
+      for (const id of ["plan-line", "plan-date", "plan-hour"]) $(id).addEventListener("change", loadPlan);
+    }
+
     let latestDate = null, lineRequest = 0, pageRequest = 0, trendRows = [];
     async function loadLine() {
       const request = ++lineRequest, line = $("line").value, days = Number($("days").value);
@@ -394,6 +485,8 @@
           getJson(`/api/v1/network/status-mix?days=${days}${filter}`), getJson(`/api/v1/network/disruption-heatmap?days=${days}${filter}`)]);
         if (request !== pageRequest) return;
         renderFreshness(fresh); renderBoard(current);
+        fillSelect($("plan-line"), [...current].sort((a, b) => a.line_name.localeCompare(b.line_name)).map((row) => [row.line_id, row.line_name]));
+        if (!planShown) loadPlan();
         fillSelect($("mode"), [["", "All modes"], ...modes.map((row) => [row.mode_name, MODES[row.mode_name] ?? row.mode_name])]);
         latestDate = modes.map((row) => row.last_service_date).sort().at(-1) ?? null;
         $("window-label").textContent = latestDate ? `${day(shiftDay(latestDate, 1 - days))} to ${day(latestDate, true)}` : "";
@@ -413,6 +506,7 @@
     }
 
     $("ramp").replaceChildren(...RAMP.map((color) => el("i", {color})));
+    $("plan-legend").replaceChildren(...["unplanned", "planned"].map((key) => el("span", {class: "key", color: CATS[key].color}, CATS[key].label)), el("span", {}, "Empty = neither"));
     $("legend").replaceChildren(...["good", "planned", "unplanned"].map((key) => el("span", {class: "key", color: CATS[key].color}, CATS[key].label)),
       el("span", {class: "key", color: "var(--coverage)"}, "Polls collected"), el("span", {}, "Empty = nothing collected"));
     const tip = $("tip");
@@ -428,8 +522,8 @@
     $("line").addEventListener("change", () => loadLine().catch(failed));
     $("days").addEventListener("change", load); $("mode").addEventListener("change", load);
     let resizeTimer;
-    addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (latestDate) renderTrend(trendRows, Number($("days").value), latestDate); }, 150); });
-    load(); setInterval(load, 60000);
+    addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (latestDate) renderTrend(trendRows, Number($("days").value), latestDate); if (planShown) renderPlan(planShown); }, 150); });
+    setUpPlan(); load(); setInterval(load, 60000);
   </script>
 </body>
 </html>

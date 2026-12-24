@@ -41,8 +41,8 @@ never silently counted as good service.
 - Expected coverage uses calendar-day buckets rather than operating timetables.
 - DuckDB intentionally assumes a single writer.
 - Alert delivery is a future integration; freshness signals already exist.
-- Predictive ML is deliberately deferred until enough coverage-labelled
-  history exists for defensible training and evaluation.
+- The trip forecast is a simple averaging model, only slightly better than each
+  line's average on unseen days. A heavier model waits for more history.
 
 ## Evidence
 

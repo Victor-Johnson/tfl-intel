@@ -9,6 +9,7 @@ from tfl_intel.serving.routers import (
     health,
     line_status,
     pipeline,
+    planner,
     reliability,
 )
 
@@ -25,4 +26,5 @@ app.include_router(health.router)
 app.include_router(line_status.router)
 app.include_router(pipeline.router)
 app.include_router(reliability.router)
+app.include_router(planner.router)
 app.include_router(dashboard.router)

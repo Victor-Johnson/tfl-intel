@@ -45,6 +45,13 @@ where not exists (
       and observed_disruption_pct is null
 )
 union all
+select 'planned closures are missing from the hourly mart'
+where (
+    select coalesce(sum(planned_closure_observation_count), 0)
+    from {{ ref('line_disruption_hourly') }}
+    where line_id = 'closures' and service_date = date '2026-07-15'
+) <> 1
+union all
 select 'fully closed day must have no uptime'
 where not exists (
     select 1 from {{ ref('mart_line_reliability_daily') }}

@@ -49,10 +49,11 @@ services:
     command:
       - -c
       - |
-        chown -R "${AIRFLOW_UID:-50000}:0" /data
-        chmod -R u+rwX,g+rwX,o+rX /data
+        chown -R "${AIRFLOW_UID:-50000}:0" /data /airflow-logs
+        chmod -R u+rwX,g+rwX,o+rX /data /airflow-logs
     volumes:
       - tfl_intel_duckdb_data:/data
+      - airflow_logs:/airflow-logs
 
   airflow-db:
     image: postgres:16-bookworm
@@ -83,8 +84,11 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
-    entrypoint: /bin/bash
+      duckdb-permissions:
+        condition: service_completed_successfully
+    # Keep the image entrypoint: it gives AIRFLOW_UID a username, which Airflow needs.
     command:
+      - bash
       - -c
       - |
         set -e

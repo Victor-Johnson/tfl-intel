@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -26,54 +27,139 @@ class Question:
     size_x: int
     size_y: int
     line_filter: bool = False
+    # Result column -> reader-facing title, in display order.
+    columns: dict[str, str] = field(default_factory=dict)
+    # Metabase shows any table column not listed, so hide the rest by name.
+    hidden: tuple[str, ...] = ()
 
 
 QUESTIONS = (
-    Question("Collection freshness", "collection_health.sql", "table", 0, 0, 12, 5),
-    Question("Find a line ID", "trip_line_choices.sql", "table", 0, 12, 12, 5),
     Question(
-        "Selected line now", "trip_current_status.sql", "table", 5, 0, 24, 5, True
+        "Is the data up to date?",
+        "collection_health.sql",
+        "table",
+        0,
+        0,
+        12,
+        5,
+        columns={
+            "snapshot_freshness": "Data is",
+            "minutes_since_latest_snapshot_run": "Minutes since last update",
+            "latest_success_finished_at": "Last update",
+        },
+        hidden=("ingestion_run_id", "latest_snapshot_run_status"),
     ),
     Question(
-        "Your line by weekday and hour",
+        "Find a line ID",
+        "trip_line_choices.sql",
+        "table",
+        0,
+        12,
+        12,
+        5,
+        columns={
+            "line_name": "Line",
+            "line_id": "Line ID",
+            "status_description": "Status now",
+        },
+        hidden=("mode_name", "observed_at"),
+    ),
+    Question(
+        "Selected line now",
+        "trip_current_status.sql",
+        "table",
+        5,
+        0,
+        24,
+        4,
+        True,
+        columns={
+            "line_name": "Line",
+            "status_description": "Status",
+            "observation_age_minutes": "Minutes ago",
+            "reason": "Reason",
+        },
+        hidden=("mode_name", "observed_at", "freshness"),
+    ),
+    Question(
+        "Your line by weekday and hour, last 90 days",
         "trip_hour_pattern.sql",
         "table",
-        10,
+        9,
         0,
         24,
         9,
         True,
+        columns={
+            "weekday_name": "Day",
+            "hour_of_day": "Hour",
+            "observed_disruption_pct": "Disrupted %",
+            "coverage_pct": "Polls collected %",
+            "operating_samples": "Polls while open",
+            "coverage_quality": "Data quality",
+        },
+        hidden=(
+            "weekday_index",
+            "observed_samples",
+            "disrupted_samples",
+            "expected_samples",
+        ),
     ),
     Question(
-        "Ninety complete days: service and coverage",
+        "Good service and polls collected, last 90 days",
         "trip_daily_history.sql",
         "line",
-        19,
+        18,
         0,
         24,
         8,
         True,
+        columns={
+            "observed_uptime_pct": "Good service %",
+            "coverage_pct": "Polls collected %",
+        },
     ),
     Question(
-        "Comparable lines with 90%+ coverage",
+        "Lines compared over 7 days (needs 90% of polls)",
         "trip_reliable_lines.sql",
         "bar",
-        27,
+        26,
         0,
         12,
         8,
+        columns={"observed_uptime_pct_7d": "Good service %"},
     ),
     Question(
-        "Recent sampled episodes",
+        "Recent disruptions",
         "trip_recent_episodes.sql",
         "table",
-        27,
+        26,
         12,
         12,
         8,
         True,
+        columns={
+            "event_started_at": "Started",
+            "worst_status_description": "Worst status",
+            "observed_disruption_minutes": "Minutes seen",
+            "resolution_state": "How it ended",
+        },
+        hidden=("line_name", "event_ended_at", "latest_reason", "observation_count"),
     ),
 )
+
+# Earlier card titles, so a repeat run updates those cards instead of adding more.
+PREVIOUS_NAMES = {
+    "Is the data up to date?": "Collection freshness",
+    "Your line by weekday and hour, last 90 days": "Your line by weekday and hour",
+    "Good service and polls collected, last 90 days": (
+        "Ninety complete days: service and coverage"
+    ),
+    "Lines compared over 7 days (needs 90% of polls)": (
+        "Comparable lines with 90%+ coverage"
+    ),
+    "Recent disruptions": "Recent sampled episodes",
+}
 
 
 def _items(payload: Any) -> list[dict[str, Any]]:
@@ -105,6 +191,38 @@ def _template_tags() -> dict[str, dict[str, str]]:
     }
 
 
+def _visualization_settings(question: Question) -> dict[str, Any]:
+    if question.display == "table":
+        return {
+            "table.columns": [
+                {"name": name, "enabled": True} for name in question.columns
+            ]
+            + [{"name": name, "enabled": False} for name in question.hidden],
+            "column_settings": {
+                json.dumps(["name", name], separators=(",", ":")): {
+                    "column_title": title
+                }
+                for name, title in question.columns.items()
+            },
+        }
+    return {
+        "graph.dimensions": [
+            "service_date" if question.display == "line" else "line_name"
+        ],
+        "graph.metrics": list(question.columns),
+        "graph.x_axis.labels_enabled": False,
+        "graph.y_axis.title_text": "%",
+        "graph.y_axis.auto_range": False,
+        "graph.y_axis.min": 0,
+        "graph.y_axis.max": 100,
+        # Never draw a line across days with no data.
+        "series_settings": {
+            name: {"title": title, "line.missing": "none"}
+            for name, title in question.columns.items()
+        },
+    }
+
+
 def _question_payload(
     question: Question, database_id: int, collection_id: int
 ) -> dict[str, Any]:
@@ -121,7 +239,7 @@ def _question_payload(
             "Observed samples only; not a forecast or journey planner. "
             "Check collection coverage before comparing lines."
         ),
-        "visualization_settings": {},
+        "visualization_settings": _visualization_settings(question),
         "collection_id": collection_id,
         "dataset_query": {
             "database": database_id,
@@ -263,7 +381,9 @@ def provision_dashboard(
 
         cards: list[dict[str, Any]] = []
         for index, question in enumerate(QUESTIONS, start=1):
-            previous = existing_cards.get(question.name)
+            previous = existing_cards.get(question.name) or existing_cards.get(
+                PREVIOUS_NAMES.get(question.name, "")
+            )
             method = "PUT" if previous else "POST"
             path = f"/api/card/{previous['card_id']}" if previous else "/api/card"
             card = _request(

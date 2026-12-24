@@ -25,7 +25,7 @@ async def reliability_leaderboard(
     min_coverage_pct: float = Query(default=0.0, ge=0.0, le=100.0),
     mode_name: str | None = None,
 ) -> list[dict[str, object]]:
-    """Return the latest seven-day line reliability leaderboard."""
+    """Return the latest seven-day view; sparse lines carry a null rank."""
 
     return fetch_all(
         """
@@ -36,6 +36,7 @@ async def reliability_leaderboard(
                 line_id,
                 line_name,
                 total_observations_7d AS total_observations,
+                operating_observations_7d AS operating_observations,
                 observed_minutes_7d AS observed_minutes,
                 estimated_disruption_minutes_7d
                     AS estimated_disruption_minutes,
@@ -43,6 +44,8 @@ async def reliability_leaderboard(
                 resolved_disruption_event_count_7d
                     AS resolved_disruption_event_count,
                 observed_uptime_pct_7d AS observed_uptime_pct,
+                planned_closure_pct_7d AS planned_closure_pct,
+                unplanned_disruption_pct_7d AS unplanned_disruption_pct,
                 coverage_pct_7d AS coverage_pct,
                 coverage_quality_7d AS coverage_quality
             FROM analytics.line_reliability_rolling_7d
@@ -54,12 +57,19 @@ async def reliability_leaderboard(
               AND (? IS NULL OR mode_name = ?)
         )
         SELECT
-            *,
-            ROW_NUMBER() OVER (
+            * EXCLUDE (is_rankable),
+            CASE WHEN is_rankable THEN ROW_NUMBER() OVER (
+                PARTITION BY is_rankable
                 ORDER BY observed_uptime_pct, line_name
-            ) AS reliability_rank
-        FROM filtered
-        ORDER BY reliability_rank, line_name
+            ) END AS reliability_rank
+        FROM (
+            SELECT
+                *,
+                coverage_quality <> 'insufficient'
+                    AND observed_uptime_pct IS NOT NULL AS is_rankable
+            FROM filtered
+        )
+        ORDER BY reliability_rank NULLS LAST, line_name
         """,
         (min_coverage_pct, mode_name, mode_name),
     )
@@ -89,11 +99,15 @@ async def daily_line_reliability(
             line_id,
             line_name,
             total_observations,
+            operating_observations,
             good_service_observations,
+            planned_closure_observations,
             disrupted_observations,
             observed_minutes,
             estimated_disruption_minutes,
             observed_uptime_pct,
+            planned_closure_pct,
+            unplanned_disruption_pct,
             full_day_coverage_pct,
             coverage_quality,
             disruption_event_count,
@@ -150,6 +164,7 @@ async def disruption_events(
             observed_disruption_minutes,
             worst_status_description,
             latest_reason,
+            end_reason,
             is_resolved
         FROM analytics.disruption_events
         {where_clause}
@@ -195,14 +210,36 @@ async def network_reliability_by_mode(
             filtered.mode_name,
             COUNT(DISTINCT filtered.line_id) AS line_count,
             SUM(filtered.total_observations) AS total_observations,
+            SUM(filtered.operating_observations) AS operating_observations,
             SUM(filtered.disrupted_observations) AS disrupted_observations,
             ROUND(
                 100.0 * SUM(filtered.good_service_observations)
-                / NULLIF(SUM(filtered.total_observations), 0),
+                / NULLIF(SUM(filtered.operating_observations), 0),
                 2
             ) AS observed_uptime_pct,
-            ROUND(AVG(filtered.full_day_coverage_pct), 2)
-                AS average_coverage_pct,
+            ROUND(
+                100.0 * SUM(filtered.planned_closure_observations)
+                / NULLIF(SUM(filtered.operating_observations), 0),
+                2
+            ) AS planned_closure_pct,
+            ROUND(
+                100.0 * SUM(filtered.disrupted_observations)
+                / NULLIF(SUM(filtered.operating_observations), 0),
+                2
+            ) AS unplanned_disruption_pct,
+            -- Days with no polls stay in the denominator as missing evidence.
+            ROUND(LEAST(100.0, 100.0 * SUM(filtered.total_observations) / (
+                COUNT(DISTINCT filtered.line_id) * (
+                    SELECT date_diff(
+                        'minute',
+                        CAST(latest_date - CAST(? - 1 AS INTEGER) AS TIMESTAMP)
+                            AT TIME ZONE 'Europe/London',
+                        CAST(latest_date + 1 AS TIMESTAMP)
+                            AT TIME ZONE 'Europe/London'
+                    ) / 5
+                    FROM latest
+                )
+            )), 2) AS window_coverage_pct,
             events.disruption_event_count,
             ROUND(events.mean_recovery_minutes, 2) AS mean_recovery_minutes,
             MIN(filtered.service_date) AS first_service_date,
@@ -215,7 +252,7 @@ async def network_reliability_by_mode(
             events.mean_recovery_minutes
         ORDER BY filtered.mode_name
         """,
-        (days,),
+        (days, days),
     )
 
 
@@ -238,16 +275,18 @@ async def network_status_mix(
         aggregated AS (
             SELECT
                 status_description,
+                status_category,
                 BOOL_OR(is_disrupted) AS is_disrupted,
                 SUM(observation_count) AS observation_count
             FROM analytics.network_status_mix_daily, latest
             WHERE service_date >= latest.latest_date - CAST(? - 1 AS INTEGER)
               AND (? IS NULL OR mode_name = ?)
-            GROUP BY status_description
+            GROUP BY status_description, status_category
         )
         SELECT
             COALESCE(?, 'all') AS mode_name,
             status_description,
+            status_category,
             is_disrupted,
             observation_count,
             ROUND(
@@ -284,10 +323,11 @@ async def network_disruption_heatmap(
             ANY_VALUE(weekday_name) AS weekday_name,
             hour_of_day,
             SUM(observation_count) AS observation_count,
+            SUM(operating_observation_count) AS operating_observation_count,
             SUM(disrupted_observation_count) AS disrupted_observation_count,
             ROUND(
                 100.0 * SUM(disrupted_observation_count)
-                / NULLIF(SUM(observation_count), 0),
+                / NULLIF(SUM(operating_observation_count), 0),
                 2
             ) AS disruption_pct
         FROM analytics.network_disruption_hourly, latest

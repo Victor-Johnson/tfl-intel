@@ -6,6 +6,7 @@ with local_polls as (
         line_name,
         coalesce(mode_name, 'unknown') as mode_name,
         observed_at at time zone 'Europe/London' as local_observed_at,
+        status_category,
         is_disrupted
     from {{ ref('int_line_status_per_poll') }}
 )
@@ -17,10 +18,12 @@ select
     cast(strftime(local_observed_at, '%w') as integer) as weekday_index,
     extract(hour from local_observed_at)::integer as hour_of_day,
     count(*) as observation_count,
+    count(*) filter (where status_category <> 'closed')
+        as operating_observation_count,
     count(*) filter (where is_disrupted) as disrupted_observation_count,
     round(
         100.0 * count(*) filter (where is_disrupted)
-        / nullif(count(*), 0),
+        / nullif(count(*) filter (where status_category <> 'closed'), 0),
         2
     ) as observed_disruption_pct
 from local_polls

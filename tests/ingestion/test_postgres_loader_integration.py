@@ -6,7 +6,7 @@ Run with: uv run pytest -m integration
 
 import os
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -186,7 +186,8 @@ def test_retention_prunes_only_expired_raw_history(conn: Connection) -> None:
     old_run = f"test-{uuid4().hex}"
     recent_run = f"test-{uuid4().hex}"
     old_time = datetime(2025, 1, 1, tzinfo=UTC)
-    recent_time = datetime.now(UTC)
+    # Older than the previous 90-day policy, so this pins the longer window.
+    recent_time = datetime.now(UTC) - timedelta(days=200)
     for run_id in (old_run, recent_run):
         start_pipeline_run(conn, run_id, "test", "/test")
     conn.execute(
@@ -201,7 +202,8 @@ def test_retention_prunes_only_expired_raw_history(conn: Connection) -> None:
             == 1
         )
 
-    sql_path = Path(__file__).resolve().parents[2] / "sql/maintenance/prune_raw_90d.sql"
+    root = Path(__file__).resolve().parents[2]
+    sql_path = root / "sql/maintenance/prune_raw_history.sql"
     conn.execute(sql_path.read_text(encoding="utf-8"))
     assert conn.execute(
         "SELECT COUNT(*) FROM raw.tfl_line_status_observations "

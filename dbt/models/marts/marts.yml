@@ -19,6 +19,12 @@ models:
         data_tests: [unique, not_null]
       - name: description
         data_tests: [not_null]
+      - name: status_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [good, planned, unplanned, closed]
       - name: disruption_priority
         data_tests: [not_null]
 
@@ -35,6 +41,12 @@ models:
                 field: line_id
       - name: mode_name
         data_tests: [not_null]
+      - name: status_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [good, planned, unplanned, closed]
       - name: observed_at
         data_tests: [not_null]
 
@@ -51,8 +63,9 @@ models:
 
   - name: fct_disruption_events
     description: >-
-      One continuous observed disruption episode. A return to Good Service
-      resolves the event; a collection gap over ten minutes breaks continuity.
+      One continuous observed episode of unplanned disruption. Only a return
+      to Good Service resolves it. Overnight or planned closure ends it without
+      a recovery, and a collection gap over ten minutes breaks continuity.
     columns:
       - name: disruption_event_id
         data_tests: [unique, not_null]
@@ -69,6 +82,17 @@ models:
         data_tests: [not_null]
       - name: is_resolved
         data_tests: [not_null]
+      - name: end_reason
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - recovered
+                  - service_closed
+                  - planned_closure
+                  - collection_gap
+                  - ongoing
 
   - name: mart_line_reliability_daily
     description: "{{ doc('reliability_semantics') }}"
@@ -116,6 +140,12 @@ models:
         data_tests: [not_null]
       - name: status_description
         data_tests: [not_null]
+      - name: status_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [good, planned, unplanned, closed]
       - name: observation_count
         data_tests: [not_null]
 
@@ -135,8 +165,10 @@ models:
                 values: [0, 1, 2, 3, 4, 5, 6]
       - name: hour_of_day
         data_tests: [not_null]
-      - name: disruption_pct
+      - name: operating_observation_count
         data_tests: [not_null]
+      - name: disruption_pct
+        description: Null when the service was closed for every sample.
 
   - name: line_disruption_hourly
     description: >-
@@ -161,8 +193,10 @@ models:
         data_tests: [not_null]
       - name: observation_count
         data_tests: [not_null]
-      - name: observed_disruption_pct
+      - name: operating_observation_count
         data_tests: [not_null]
+      - name: observed_disruption_pct
+        description: Null when the service was closed for every sample.
 
 exposures:
   - name: reliability_dashboard

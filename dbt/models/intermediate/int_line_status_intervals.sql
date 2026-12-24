@@ -24,6 +24,7 @@ select
     status_description,
     status_severity,
     reason,
+    status_category,
     is_disrupted,
     disruption_priority,
     observed_at as interval_started_at,

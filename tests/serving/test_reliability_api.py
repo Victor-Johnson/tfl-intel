@@ -10,10 +10,12 @@ async def test_reliability_leaderboard_returns_latest_window(
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload[0]["line_id"] == "central"
-    assert payload[0]["observed_uptime_pct"] == 87.09
-    assert payload[0]["coverage_quality"] == "insufficient"
+    assert payload[0]["line_id"] == "victoria"
     assert payload[0]["reliability_rank"] == 1
+    assert payload[1]["line_id"] == "central"
+    assert payload[1]["observed_uptime_pct"] == 86.0
+    assert payload[1]["coverage_quality"] == "insufficient"
+    assert payload[1]["reliability_rank"] is None
 
 
 @pytest.mark.anyio
@@ -23,7 +25,7 @@ async def test_reliability_leaderboard_filters_by_coverage(
     response = await client.get("/api/v1/lines/reliability?min_coverage_pct=80")
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert [row["line_id"] for row in response.json()] == ["victoria"]
 
 
 @pytest.mark.anyio
@@ -73,6 +75,7 @@ async def test_disruptions_support_filters(client: AsyncClient) -> None:
     assert len(payload) == 1
     assert payload[0]["disruption_event_id"] == "event-1"
     assert payload[0]["is_resolved"] is True
+    assert payload[0]["end_reason"] == "recovered"
 
 
 @pytest.mark.anyio
@@ -85,9 +88,12 @@ async def test_network_reliability_groups_by_mode(client: AsyncClient) -> None:
             "mode_name": "tube",
             "line_count": 1,
             "total_observations": 488,
-            "disrupted_observations": 63,
-            "observed_uptime_pct": 87.09,
-            "average_coverage_pct": 84.72,
+            "operating_observations": 400,
+            "disrupted_observations": 47,
+            "observed_uptime_pct": 86.0,
+            "planned_closure_pct": 2.25,
+            "unplanned_disruption_pct": 11.75,
+            "window_coverage_pct": 5.65,
             "disruption_event_count": 3,
             "mean_recovery_minutes": 27.5,
             "first_service_date": "2026-07-05",
@@ -105,6 +111,7 @@ async def test_network_status_mix_aggregates_recent_window(client: AsyncClient) 
     assert payload[0] == {
         "mode_name": "tube",
         "status_description": "Good Service",
+        "status_category": "good",
         "is_disrupted": False,
         "observation_count": 425,
         "observation_pct": 87.09,
@@ -125,6 +132,7 @@ async def test_network_disruption_heatmap_returns_hourly_rates(
         (row["weekday_name"], row["hour_of_day"], row["disruption_pct"])
         for row in payload
     ] == [
+        ("Sun", 3, None),
         ("Sun", 8, 0.0),
         ("Mon", 8, 25.0),
         ("Mon", 9, 10.0),

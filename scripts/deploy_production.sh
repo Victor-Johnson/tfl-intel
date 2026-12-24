@@ -16,7 +16,9 @@ git checkout main
 git merge --ff-only "$target_revision"
 deployed_revision="$(git rev-parse HEAD)"
 
-if PROJECT_DIR="$PROJECT_DIR" ./scripts/bootstrap_production.sh; then
+# CI pipes this script to bash over SSH. Without </dev/null, `docker compose
+# exec` would read the rest of it as input and the rollback would never run.
+if PROJECT_DIR="$PROJECT_DIR" ./scripts/bootstrap_production.sh </dev/null; then
   echo "Deployed $deployed_revision (previously $previous_revision)."
   exit 0
 fi
@@ -29,6 +31,6 @@ fi
 
 echo "Deployment failed; restoring $previous_revision." >&2
 git reset --hard "$previous_revision"
-PROJECT_DIR="$PROJECT_DIR" ./scripts/bootstrap_production.sh
+PROJECT_DIR="$PROJECT_DIR" ./scripts/bootstrap_production.sh </dev/null
 echo "Rollback to $previous_revision completed." >&2
 exit 1

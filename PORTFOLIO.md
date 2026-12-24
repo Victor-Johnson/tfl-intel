@@ -6,14 +6,14 @@ TfL Intel turns short-lived Line API status responses into an auditable history
 of observed reliability across the Tube, Elizabeth line, DLR, London
 Overground, and Tram. For someone planning a trip, it adds historical context
 about a chosen line and weekday/hour to TfL's live journey planner. The local
-vertical slice preserves raw evidence, builds tested marts, and serves a
-coverage-aware dashboard; production operation has not yet been verified.
+vertical slice became a public deployment on 24 December 2026.
 
-- Planned product URL: <https://tfl-intel.victorjohnson.dev>
-- Planned API URL: <https://tfl-intel.victorjohnson.dev/docs>
-- Planned BI URL: <https://tfl-bi.victorjohnson.dev>
-- Private local Metabase fixture: <http://127.0.0.1:3001/dashboard/1>
+- Dashboard: <https://tfl-intel.victorjohnson.dev>
+- API: <https://tfl-intel.victorjohnson.dev/docs>
+- Metabase: <https://tfl-bi.victorjohnson.dev/public/dashboard/53cd9d8c-9445-4fff-a172-f3e75b6fae43>
 - Source: <https://github.com/Victor-Johnson/tfl-intel>
+
+![Live dashboard, 24 December 2026](docs/portfolio/assets/dashboard-live.png)
 
 ## The problem
 

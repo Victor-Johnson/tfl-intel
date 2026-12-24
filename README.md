@@ -19,9 +19,9 @@ proof that service was good.
 - Is there enough collected history to compare two lines fairly?
 
 This is historical context, not a route planner or a prediction. Check TfL's
-live journey planner before travelling. Planned closures currently count as
-disruptions in the historical figures, and a five-minute poll can miss shorter
-events.
+live journey planner before travelling. Overnight closure is left out of the
+reliability figures, and planned closures are shown separately from unplanned
+disruption. A five-minute poll can miss shorter events.
 
 ## Where it stands
 
@@ -39,7 +39,8 @@ can also be explored in Metabase. The API reads a published snapshot rather
 than the ingestion database.
 
 For the metric definitions, trade-offs, and evidence, see the
-[case study](PORTFOLIO.md). The [runbook](docs/runbook.md) covers setup and
+[case study](PORTFOLIO.md). For what went wrong along the way, see the
+[incident write-up](docs/incident-2026-09-silent-failures.md). The [runbook](docs/runbook.md) covers setup and
 troubleshooting, and [deployment notes](DEPLOYMENT.md) cover the VPS.
 
 ## Run locally

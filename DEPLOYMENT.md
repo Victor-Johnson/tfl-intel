@@ -218,6 +218,13 @@ docker compose -f docker-compose.yml -f docker-compose.airflow.yml \
   -f docker-compose.production.yml start metabase
 ```
 
+## Monitoring
+
+`.github/workflows/monitor.yml` checks `/ready` and served data age from
+GitHub every 30 minutes. After launch, set the repository variable
+`MONITOR_BASE_URL` to `https://tfl-intel.victorjohnson.dev` to switch it on. A
+failed run means the site is unreachable, not ready, or over 30 minutes stale.
+
 ## Operations checklist
 
 - `/health` returns HTTP 200.

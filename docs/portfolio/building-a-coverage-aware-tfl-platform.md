@@ -75,10 +75,11 @@ that the API should avoid writes.
 The hardest question was not SQL syntax. It was what “reliability” should mean
 when collection is incomplete.
 
-I select one canonical status per line and five-minute bucket. A non-`Good
-Service` status counts as disrupted for V1. Consecutive disrupted buckets form
-an episode; a return to good service resolves it, while a gap longer than ten
-minutes breaks continuity.
+I select one canonical status per line and five-minute bucket, then label it
+good, planned closure, unplanned disruption, or closed. My first version called
+everything except `Good Service` a disruption, which counted normal overnight
+closure against the Tube. Consecutive unplanned buckets form an episode; only a
+return to good service resolves it.
 
 Observed uptime is calculated only from buckets the platform actually saw:
 
@@ -166,10 +167,8 @@ DuckDB is a strong fit for one scheduled writer and a low-traffic portfolio
 API. Multiple writers or horizontally scaled serving would justify moving the
 analytical layer to a managed warehouse.
 
-The next data improvement would be adding timetables and planned-work sources.
-That would let expected coverage follow operating hours and would separate
-planned closures from unplanned disruption. Alert delivery is another natural
-extension; freshness and failed-run data already provide the necessary signal.
+The next data improvement would be adding timetables, so expected coverage can
+follow exact operating hours.
 Predictive ML is deliberately deferred until the platform has accumulated
 enough coverage-labelled history to train and evaluate without leakage.
 

@@ -1,13 +1,17 @@
 """Verify the Metabase dashboard payload without external credentials."""
 
 import json
+import re
 
 import httpx
 import pytest
 import respx
 
 from tfl_intel.analytics.provision_metabase import (
+    PREVIOUS_NAMES,
     QUESTIONS,
+    SQL_DIR,
+    _visualization_settings,
     local_admin_session,
     provision_dashboard,
 )
@@ -90,7 +94,10 @@ def test_provision_dashboard_updates_existing_questions() -> None:
         {
             "id": 100 + index,
             "card_id": index,
-            "card": {"id": index, "name": question.name},
+            "card": {
+                "id": index,
+                "name": PREVIOUS_NAMES.get(question.name, question.name),
+            },
             "row": question.row,
             "col": question.col,
             "size_x": question.size_x,
@@ -177,3 +184,18 @@ def test_local_admin_session_rejects_remote_password_login() -> None:
         local_admin_session(
             "http://127.0.0.1.evil.example:3001", "a@b.test", "password"
         )
+
+
+def test_every_visible_column_exists_in_its_query() -> None:
+    for question in QUESTIONS:
+        sql = (SQL_DIR / question.filename).read_text()
+        assert question.columns
+        for column in question.columns:
+            assert re.search(rf"\b{column}\b", sql), (question.name, column)
+
+
+def test_history_chart_leaves_gaps_for_missing_days() -> None:
+    chart = next(q for q in QUESTIONS if q.display == "line")
+    settings = _visualization_settings(chart)
+    assert settings["graph.dimensions"] == ["service_date"]
+    assert {s["line.missing"] for s in settings["series_settings"].values()} == {"none"}

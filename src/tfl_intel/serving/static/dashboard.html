@@ -121,11 +121,11 @@
     <section aria-labelledby="history-title">
       <div class="head"><h2 id="history-title">What the history shows</h2><span class="muted small" id="window-label"></span></div>
       <div class="filters">
-        <label>Window<select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+        <label>Window<select id="days"><option value="7">7 days</option><option value="30">30 days</option><option value="90" selected>90 days</option></select></label>
         <label>Mode<select id="mode"><option value="">All modes</option></select></label>
       </div>
       <div class="stats" id="stats"></div>
-      <p class="muted small">Shares are of the times a line was open. Normal overnight closure is left out.</p>
+      <p class="muted small"><span id="stats-basis"></span> Shares are of the times a line was open. Normal overnight closure is left out.</p>
     </section>
 
     <section class="panel" aria-labelledby="heat-title">
@@ -272,17 +272,20 @@
       }));
       if (!rows.length) $("board").replaceChildren(el("p", {class: "muted"}, "No line status collected yet."));
     }
-    function renderStats(mix, modes, mode) {
+    function renderStats(mix, modes, mode, days) {
       const count = (key) => mix.filter((row) => row.status_category === key).reduce((sum, row) => sum + row.observation_count, 0);
       const operating = count("good") + count("planned") + count("unplanned");
       const share = (key) => operating ? 100 * count(key) / operating : null;
       const scope = modes.filter((row) => !mode || row.mode_name === mode);
       const lines = scope.reduce((sum, row) => sum + row.line_count, 0);
       const coverage = lines ? scope.reduce((sum, row) => sum + row.window_coverage_pct * row.line_count, 0) / lines : null;
+      // A share needs at least one full day of polls per line behind it.
+      const daysOfPolls = (coverage ?? 0) * days / 100, enough = daysOfPolls >= 1;
       const items = [["good", share("good")], ["planned", share("planned")], ["unplanned", share("unplanned")]].map(([key, value]) =>
-        el("div", {class: "stat"}, el("span", {class: "key small muted", color: CATS[key].color}, CATS[key].label), el("b", {}, pct(value))));
+        el("div", {class: "stat"}, el("span", {class: "key small muted", color: CATS[key].color}, CATS[key].label), enough ? el("b", {}, pct(value)) : el("span", {class: "muted"}, "Not enough data yet")));
       items.push(el("div", {class: "stat"}, el("span", {class: "key small muted", color: "var(--coverage)"}, "Polls collected"), el("b", {}, pct(coverage))));
       $("stats").replaceChildren(...items);
+      $("stats-basis").textContent = enough ? `Based on about ${Math.round(daysOfPolls)} ${Math.round(daysOfPolls) === 1 ? "day" : "days"} of polls per line, out of ${days}.` : `Less than one full day of polls was collected in these ${days} days.`;
     }
     const rampColor = (value) => RAMP[value <= 0 ? 0 : Math.min(RAMP.length - 1, 1 + Math.floor(value / 12.5))];
     function renderHeat(rows) {
@@ -394,7 +397,7 @@
         fillSelect($("mode"), [["", "All modes"], ...modes.map((row) => [row.mode_name, MODES[row.mode_name] ?? row.mode_name])]);
         latestDate = modes.map((row) => row.last_service_date).sort().at(-1) ?? null;
         $("window-label").textContent = latestDate ? `${day(shiftDay(latestDate, 1 - days))} to ${day(latestDate, true)}` : "";
-        renderStats(mix, modes, mode); renderHeat(heat); renderRanking(ranking); renderModes(modes);
+        renderStats(mix, modes, mode, Number(days)); renderHeat(heat); renderRanking(ranking); renderModes(modes);
         const lines = current.filter((row) => !mode || row.mode_name === mode).sort((a, b) => a.line_name.localeCompare(b.line_name));
         fillSelect($("line"), lines.map((row) => [row.line_id, row.line_name]));
         await loadLine();

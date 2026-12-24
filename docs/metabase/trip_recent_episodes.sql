@@ -6,9 +6,12 @@ select
     latest_reason,
     observation_count,
     observed_disruption_minutes,
-    case
-        when is_resolved then 'observed recovery'
-        else 'unresolved in sampled data'
+    case end_reason
+        when 'recovered' then 'returned to Good Service'
+        when 'service_closed' then 'ended at service closure'
+        when 'planned_closure' then 'became a planned closure'
+        when 'collection_gap' then 'unknown: collection gap'
+        else 'still open at latest sample'
     end as resolution_state
 from analytics.disruption_events
 where line_id = {{line_id}}

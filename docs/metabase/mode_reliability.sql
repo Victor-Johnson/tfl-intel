@@ -7,9 +7,19 @@ select
     count(distinct line_id) as line_count,
     round(
         100.0 * sum(good_service_observations)
-        / nullif(sum(total_observations), 0),
+        / nullif(sum(operating_observations), 0),
         2
     ) as observed_uptime_pct,
+    round(
+        100.0 * sum(planned_closure_observations)
+        / nullif(sum(operating_observations), 0),
+        2
+    ) as planned_closure_pct,
+    round(
+        100.0 * sum(disrupted_observations)
+        / nullif(sum(operating_observations), 0),
+        2
+    ) as unplanned_disruption_pct,
     round(avg(full_day_coverage_pct)::numeric, 2) as average_coverage_pct,
     sum(disrupted_observations) as disrupted_observations,
     sum(disruption_event_count) as disruption_event_count,

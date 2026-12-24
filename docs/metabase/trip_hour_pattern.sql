@@ -22,6 +22,7 @@ observed as (
         weekday_index,
         hour_of_day,
         sum(observation_count) as observed_samples,
+        sum(operating_observation_count) as operating_samples,
         sum(disrupted_observation_count) as disrupted_samples
     from analytics.line_disruption_hourly, bounds
     where service_date >= local_today - 90
@@ -42,10 +43,11 @@ select
     end as weekday_name,
     expected.hour_of_day,
     coalesce(observed.observed_samples, 0) as observed_samples,
+    coalesce(observed.operating_samples, 0) as operating_samples,
     coalesce(observed.disrupted_samples, 0) as disrupted_samples,
     expected.expected_samples,
     round(100.0 * observed.disrupted_samples
-        / nullif(observed.observed_samples, 0), 1)
+        / nullif(observed.operating_samples, 0), 1)
         as observed_disruption_pct,
     round(100.0 * coalesce(observed.observed_samples, 0)
         / expected.expected_samples, 1) as coverage_pct,

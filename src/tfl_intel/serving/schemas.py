@@ -20,11 +20,16 @@ class ReadyResponse(BaseModel):
     missing_tables: list[str]
 
 
+StatusCategory = Literal["good", "planned", "unplanned", "closed"]
+
+
 class CurrentLineStatusResponse(BaseModel):
     line_id: str
     line_name: str
+    mode_name: str | None = None
     status_description: str
     status_severity: int
+    status_category: StatusCategory
     reason: str | None = None
     observed_at: datetime
     ingestion_run_id: str
@@ -74,14 +79,17 @@ class LineReliabilityResponse(BaseModel):
     line_id: str
     line_name: str
     total_observations: int
+    operating_observations: int
     observed_minutes: int
     estimated_disruption_minutes: int
     disruption_event_count: int
     resolved_disruption_event_count: int
-    observed_uptime_pct: float
+    observed_uptime_pct: float | None = None
+    planned_closure_pct: float | None = None
+    unplanned_disruption_pct: float | None = None
     coverage_pct: float
     coverage_quality: CoverageQuality
-    reliability_rank: int
+    reliability_rank: int | None = None
 
 
 class LineReliabilityDailyResponse(BaseModel):
@@ -89,11 +97,15 @@ class LineReliabilityDailyResponse(BaseModel):
     line_id: str
     line_name: str
     total_observations: int
+    operating_observations: int
     good_service_observations: int
+    planned_closure_observations: int
     disrupted_observations: int
     observed_minutes: int
     estimated_disruption_minutes: int
-    observed_uptime_pct: float
+    observed_uptime_pct: float | None = None
+    planned_closure_pct: float | None = None
+    unplanned_disruption_pct: float | None = None
     full_day_coverage_pct: float
     coverage_quality: CoverageQuality
     disruption_event_count: int
@@ -111,6 +123,9 @@ class DisruptionEventResponse(BaseModel):
     observed_disruption_minutes: int
     worst_status_description: str
     latest_reason: str | None = None
+    end_reason: Literal[
+        "recovered", "service_closed", "planned_closure", "collection_gap", "ongoing"
+    ]
     is_resolved: bool
 
 
@@ -118,8 +133,11 @@ class ModeReliabilitySummaryResponse(BaseModel):
     mode_name: str
     line_count: int
     total_observations: int
+    operating_observations: int
     disrupted_observations: int
-    observed_uptime_pct: float
+    observed_uptime_pct: float | None = None
+    planned_closure_pct: float | None = None
+    unplanned_disruption_pct: float | None = None
     average_coverage_pct: float
     disruption_event_count: int
     mean_recovery_minutes: float | None = None
@@ -130,6 +148,7 @@ class ModeReliabilitySummaryResponse(BaseModel):
 class NetworkStatusMixResponse(BaseModel):
     mode_name: str
     status_description: str
+    status_category: StatusCategory
     is_disrupted: bool
     observation_count: int
     observation_pct: float
@@ -141,5 +160,6 @@ class NetworkDisruptionHeatmapResponse(BaseModel):
     weekday_name: str
     hour_of_day: int
     observation_count: int
+    operating_observation_count: int
     disrupted_observation_count: int
-    disruption_pct: float
+    disruption_pct: float | None = None

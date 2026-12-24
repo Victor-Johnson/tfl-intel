@@ -22,23 +22,15 @@ select
         as severity_level,
     coalesce(reference.description, observed.description) as description,
     coalesce(reference.mode_name, observed.mode_name) as mode_name,
-    lower(coalesce(reference.description, observed.description))
-        <> 'good service' as is_disrupted,
-    case
-        when lower(coalesce(reference.description, observed.description))
-            = 'good service' then 0
-        when lower(coalesce(reference.description, observed.description))
-            like '%closed%' then 100
-        when lower(coalesce(reference.description, observed.description))
-            like '%closure%' then 100
-        when lower(coalesce(reference.description, observed.description))
-            like '%suspend%' then 90
-        when lower(coalesce(reference.description, observed.description))
-            like '%severe%' then 80
-        when lower(coalesce(reference.description, observed.description))
-            like '%minor%' then 70
-        else 60
-    end as disruption_priority,
+    {{ status_category(
+        'coalesce(reference.description, observed.description)'
+    ) }} as status_category,
+    {{ status_category(
+        'coalesce(reference.description, observed.description)'
+    ) }} = 'unplanned' as is_disrupted,
+    {{ disruption_priority(
+        'coalesce(reference.description, observed.description)'
+    ) }} as disruption_priority,
     observed.first_observed_at,
     observed.last_observed_at,
     reference.reference_ingested_at,

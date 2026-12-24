@@ -43,7 +43,8 @@ INVARIANT_QUERIES = {
            OR coverage_quality NOT IN (
                'insufficient', 'provisional', 'reliable'
            )
-           OR good_service_observations + disrupted_observations
+           OR good_service_observations + planned_closure_observations
+              + disrupted_observations + closed_observations
               <> total_observations
     """,
     "invalid_rolling_reliability": """
@@ -73,7 +74,8 @@ INVARIANT_QUERIES = {
         WHERE weekday_index NOT BETWEEN 0 AND 6
            OR hour_of_day NOT BETWEEN 0 AND 23
            OR disruption_pct NOT BETWEEN 0 AND 100
-           OR disrupted_observation_count > observation_count
+           OR disrupted_observation_count > operating_observation_count
+           OR operating_observation_count > observation_count
     """,
     "invalid_line_hourly_pattern": """
         SELECT COUNT(*)
@@ -81,7 +83,8 @@ INVARIANT_QUERIES = {
         WHERE weekday_index NOT BETWEEN 0 AND 6
            OR hour_of_day NOT BETWEEN 0 AND 23
            OR observation_count <= 0
-           OR disrupted_observation_count > observation_count
+           OR disrupted_observation_count > operating_observation_count
+           OR operating_observation_count > observation_count
            OR observed_disruption_pct NOT BETWEEN 0 AND 100
     """,
     "missing_current_line_statuses": """

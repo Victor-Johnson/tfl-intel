@@ -241,8 +241,8 @@
       if (minutes < 120) return plural(minutes, "minute");
       return minutes < 2880 ? plural(Math.round(minutes / 60), "hour") : plural(Math.round(minutes / 1440), "day");
     }
-    async function getJson(path) {
-      const response = await fetch(path);
+    async function getJson(path, signal) {
+      const response = await fetch(path, {signal});
       if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
       return response.json();
     }
@@ -437,18 +437,23 @@
       }
       $("plan-day").replaceChildren(chart);
     }
-    let planRequest = 0, planShown = null;
+    let planRequest = 0, planShown = null, planAbort = null;
+    const planBusy = (busy) => { for (const id of ["plan-result", "plan-charts"]) $(id).classList.toggle("busy", busy); };
     async function loadPlan() {
       const request = ++planRequest, line = $("plan-line").value, date = $("plan-date").value;
+      planAbort?.abort(); planAbort = new AbortController(); planBusy(false);
       if (!line || !$("plan-form").checkValidity()) {
         planShown = null; $("plan-charts").hidden = true;
         $("plan-result").replaceChildren(el("p", {class: "muted"}, line ? "Choose a date in the next 90 days." : "No lines collected yet.")); return;
       }
+      // Never leave the last trip's answer under a new choice.
+      $("plan-result").replaceChildren(el("p", {class: "muted"}, "Working it out…")); planBusy(true);
       try {
-        const plan = await getJson(`/api/v1/lines/${encodeURIComponent(line)}/forecast?travel_date=${date}&hour=${$("plan-hour").value}`);
-        if (request === planRequest) { planShown = plan; renderPlan(plan); }
+        const plan = await getJson(`/api/v1/lines/${encodeURIComponent(line)}/forecast?travel_date=${date}&hour=${$("plan-hour").value}`, planAbort.signal);
+        if (request === planRequest) { planShown = plan; planBusy(false); renderPlan(plan); }
       } catch (error) {
         if (request !== planRequest) return;
+        planBusy(false);
         planShown = null; $("plan-charts").hidden = true;
         $("plan-result").replaceChildren(el("p", {class: "muted"}, `The forecast could not be loaded (${error.message}).`));
       }

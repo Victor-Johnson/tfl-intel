@@ -1,10 +1,13 @@
 """Trip planning route backed by observed line history."""
 
 from datetime import date, datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query
 
+from tfl_intel.serving.config import get_settings
 from tfl_intel.serving.db import fetch_all, fetch_one
 from tfl_intel.serving.forecast import (
     MIN_HISTORY_DAYS,
@@ -26,6 +29,41 @@ def london_today() -> date:
 
 def _pct(part: float | None) -> float | None:
     return None if part is None else round(100 * part, 1)
+
+
+def _snapshot_version() -> tuple[str, int, int]:
+    """Identify the published DuckDB file, which each pipeline run replaces."""
+
+    path = get_settings().duckdb_path
+    stat = Path(path).stat()
+    return path, stat.st_ino, stat.st_mtime_ns
+
+
+@lru_cache(maxsize=8)
+def _fitted_model(
+    mode_name: str, snapshot: tuple[str, int, int]
+) -> tuple[tuple[HourObservation, ...], DisruptionForecast]:
+    """Load and fit one mode, once per published snapshot."""
+
+    observations = tuple(
+        HourObservation(**row)
+        for row in fetch_all(
+            """
+            SELECT
+                service_date,
+                line_id,
+                hour_of_day AS hour,
+                observation_count AS polls,
+                operating_observation_count AS operating_polls,
+                planned_closure_observation_count AS planned_polls,
+                disrupted_observation_count AS disrupted_polls
+            FROM analytics.line_disruption_hourly
+            WHERE mode_name = ?
+            """,
+            (mode_name,),
+        )
+    )
+    return observations, DisruptionForecast(observations)
 
 
 @router.get("/lines/{line_id}/forecast", response_model=TripForecastResponse)
@@ -50,24 +88,7 @@ async def trip_forecast(
     if line is None:
         raise HTTPException(status_code=404, detail=f"Unknown line: {line_id}")
 
-    observations = [
-        HourObservation(**row)
-        for row in fetch_all(
-            """
-            SELECT
-                service_date,
-                line_id,
-                hour_of_day AS hour,
-                observation_count AS polls,
-                operating_observation_count AS operating_polls,
-                planned_closure_observation_count AS planned_polls,
-                disrupted_observation_count AS disrupted_polls
-            FROM analytics.line_disruption_hourly
-            WHERE mode_name = ?
-            """,
-            (line["mode_name"],),
-        )
-    ]
+    observations, forecast = _fitted_model(line["mode_name"], _snapshot_version())
     line_rows = [row for row in observations if row.line_id == line_id]
     weekend = is_weekend(travel_date)
     history_days = len({row.service_date for row in line_rows})
@@ -91,7 +112,6 @@ async def trip_forecast(
     if history_days < MIN_HISTORY_DAYS:
         return result | {"outcome": "not_enough_history"}
 
-    forecast = DisruptionForecast(observations)
     hours: list[dict[str, object]] = []
     for each_hour in range(24):
         matching = [

@@ -1,5 +1,8 @@
+import shutil
 from datetime import date
+from pathlib import Path
 
+import duckdb
 import pytest
 from httpx import AsyncClient
 from pytest import MonkeyPatch
@@ -79,3 +82,22 @@ async def test_forecast_rejects_bad_input(
     )
 
     assert response.status_code == status
+
+
+@pytest.mark.anyio
+async def test_forecast_is_refitted_when_the_snapshot_is_replaced(
+    client: AsyncClient, test_duckdb_path: Path
+) -> None:
+    before = await _plan(client, hour=13)
+    replacement = test_duckdb_path.with_name("next.duckdb")
+    shutil.copy(test_duckdb_path, replacement)
+    with duckdb.connect(str(replacement)) as conn:
+        conn.execute(
+            "UPDATE analytics.line_disruption_hourly "
+            "SET disrupted_observation_count = 12 WHERE hour_of_day = 13"
+        )
+    replacement.replace(test_duckdb_path)
+
+    after = await _plan(client, hour=13)
+
+    assert after["chance_pct"] > before["chance_pct"]  # type: ignore[operator]

@@ -138,7 +138,7 @@ class ModeReliabilitySummaryResponse(BaseModel):
     observed_uptime_pct: float | None = None
     planned_closure_pct: float | None = None
     unplanned_disruption_pct: float | None = None
-    average_coverage_pct: float
+    window_coverage_pct: float
     disruption_event_count: int
     mean_recovery_minutes: float | None = None
     first_service_date: date

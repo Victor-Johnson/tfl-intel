@@ -169,8 +169,9 @@ analytical layer to a managed warehouse.
 
 The next data improvement would be adding timetables, so expected coverage can
 follow exact operating hours.
-Predictive ML is deliberately deferred until the platform has accumulated
-enough coverage-labelled history to train and evaluate without leakage.
+The trip planner uses a simple averaging model, tested on days it had not seen.
+It is only slightly better than each line's average, so a heavier model waits
+for more continuous history.
 
 The most important lesson was simpler: a reliability number is only as honest
 as its denominator. Building coverage into the model, API and interface made

@@ -15,6 +15,7 @@ REQUIRED_ANALYTICS_TABLES = (
     "analytics.dim_line",
     "analytics.dim_status_severity",
     "analytics.disruption_events",
+    "analytics.line_disruption_hourly",
     "analytics.line_reliability_daily",
     "analytics.line_reliability_rolling_7d",
     "analytics.line_status_summary",

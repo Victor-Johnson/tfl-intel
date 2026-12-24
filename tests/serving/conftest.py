@@ -137,6 +137,13 @@ def test_duckdb_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterato
         )
         conn.execute(
             """
+            INSERT INTO analytics.dim_line
+            SELECT 'victoria', 'Victoria', * EXCLUDE (line_id, line_name)
+            FROM analytics.dim_line
+            """
+        )
+        conn.execute(
+            """
             CREATE TABLE analytics.dim_status_severity (
                 severity_level INTEGER,
                 description TEXT,
@@ -159,6 +166,32 @@ def test_duckdb_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterato
                 (9, 'Minor Delays', 'tube', TRUE, 70,
                  TIMESTAMP '2026-07-06 10:00:00',
                  TIMESTAMP '2026-07-06 10:05:00', NULL, FALSE)
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE analytics.line_disruption_hourly AS
+            SELECT
+                CAST(day AS DATE) AS service_date,
+                line_id,
+                line_name,
+                'tube' AS mode_name,
+                CAST(strftime(day, '%w') AS INTEGER) AS weekday_index,
+                CAST(hour AS INTEGER) AS hour_of_day,
+                12 AS observation_count,
+                CASE WHEN hour = 3 THEN 0 ELSE 12 END
+                    AS operating_observation_count,
+                CASE WHEN line_id = 'central' AND hour = 14
+                    AND strftime(day, '%w') IN ('0', '6') THEN 12 ELSE 0 END
+                    AS planned_closure_observation_count,
+                CASE WHEN line_id = 'central' AND hour = 8 THEN 9 ELSE 0 END
+                    AS disrupted_observation_count
+            FROM (VALUES ('central', 'Central'), ('victoria', 'Victoria'))
+                AS lines(line_id, line_name),
+                range(TIMESTAMP '2026-06-01', TIMESTAMP '2026-07-06',
+                    INTERVAL 1 DAY) AS days(day),
+                range(24) AS hours(hour)
+            WHERE line_id = 'central' OR day < TIMESTAMP '2026-06-05'
             """
         )
         conn.execute(

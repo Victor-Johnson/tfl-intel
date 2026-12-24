@@ -39,7 +39,7 @@ def find_problems(ready: Any, freshness: Any, max_age_minutes: int) -> list[str]
 
 
 def main() -> None:
-    base_url = os.environ["MONITOR_BASE_URL"].rstrip("/")
+    base_url = os.environ["MONITOR_BASE_URL"].strip().rstrip("/")
     max_age = int(os.getenv("MONITOR_MAX_AGE_MINUTES", "30"))
     try:
         ready = fetch_json(f"{base_url}/ready")

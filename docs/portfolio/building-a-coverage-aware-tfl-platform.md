@@ -135,15 +135,15 @@ boundary instead of attaching Metabase directly to DuckDB: a long-lived JDBC
 connection pool should not contend with the process replacing the analytical
 file every five minutes.
 
-![Coverage-aware dashboard preview](https://raw.githubusercontent.com/Victor-Johnson/tfl-intel/main/docs/portfolio/assets/dashboard-preview.svg)
+![The live dashboard on 24 December 2026](https://raw.githubusercontent.com/Victor-Johnson/tfl-intel/main/docs/portfolio/assets/dashboard-live.png)
 
-The dashboard leads with the confidence signal. It warns when the latest
-snapshot is stale and when collection coverage is too low for dependable
-ranking. Reviewers can filter five modes, compare weighted uptime, scan the
-passenger-visible status distribution, inspect the relationship between
-coverage and uptime, and find time-of-week disruption patterns in a heatmap.
-That is more honest—and more useful—than putting a precise percentage on
-incomplete data without qualification.
+The dashboard opens with every line's current status, then the history: good
+service, planned closure and unplanned disruption as separate shares, next to
+the percentage of polls collected. If a window holds less than one full day of
+polls, it says "Not enough data yet" instead of showing a percentage. Days with
+no collection stay blank, and a line is not ranked until enough of the week
+has been collected. That is more useful than a precise figure built on
+incomplete data.
 
 ## Operating it on one VPS
 

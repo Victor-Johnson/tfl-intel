@@ -21,20 +21,25 @@
     "Postgres raw system of record with retained payloads and pipeline-run metadata",
     "dbt staging, intermediate, fact, dimension and reliability mart layers",
     "Coverage-aware observed uptime and inferred disruption episodes",
-    "Mode comparison, status mix, coverage scatter and hourly disruption heatmap",
+    "Current status board, good/planned/unplanned split, daily history and hourly disruption heatmap",
+    "Overnight and planned closures separated from unplanned disruption",
     "Read-only Metabase BI workspace backed by atomically published dbt marts",
     "Read-only FastAPI contract with a responsive operational dashboard",
     "Airflow orchestration, data-quality gates, CI/CD and recoverable backups"
   ],
   "overview": "<p>TfL Intel captures changing line-status snapshots and turns them into an auditable history. It separates operational storage from analytical serving and reports collection coverage alongside every reliability metric.</p>",
   "full_description": "<p>The project demonstrates a complete data-engineering lifecycle: retried ingestion, deterministic identifiers, idempotent loading, raw evidence retention, tested dbt models, scheduled orchestration, a typed API, a live product dashboard and a Metabase BI workspace.</p><p>Postgres is the durable source of truth. Airflow snapshots it into DuckDB, dbt publishes tested marts, and FastAPI serves those marts without receiving operational database credentials. Validated marts are separately published for Metabase through a schema-restricted reader. <a href=\"https://github.com/Victor-Johnson/tfl-intel\" target=\"_blank\" rel=\"noopener\">View the source on GitHub</a>.</p>",
-  "challenges": "<p>A missing API observation cannot safely be interpreted as good service. The model therefore calculates uptime only from observed buckets and publishes a separate coverage percentage and quality label.</p>",
-  "outcome": "<p>A deployable single-host platform that makes mode comparisons, status mix, hourly patterns, disruption history, observed uptime and analytical confidence visible through one public interface.</p>",
+  "challenges": "<p>A missing API observation cannot safely be read as good service, so every measure is shown with the share of polls actually collected. Overnight closures were also being counted as disruption: separating them moved observed Tube good service from 63.2% to 70.2% on the same history.</p>",
+  "outcome": "<p>A live platform on one VPS that collects every five minutes, deploys itself after tests pass, and says plainly when there is not enough data to draw a conclusion.</p>",
   "tech_stack": "<p>Python 3.13, httpx, Pydantic, psycopg, PostgreSQL 16, DuckDB, dbt-duckdb, Apache Airflow, FastAPI, Metabase, Docker Compose, GitHub Actions and Nginx Proxy Manager.</p>",
   "images": [
     {
-      "url": "https://raw.githubusercontent.com/Victor-Johnson/tfl-intel/main/docs/portfolio/assets/dashboard-preview.svg",
-      "caption": "Coverage-aware reliability dashboard preview using synthetic fixture values"
+      "url": "https://raw.githubusercontent.com/Victor-Johnson/tfl-intel/main/docs/portfolio/assets/dashboard-live.png",
+      "caption": "The live dashboard on 24 December 2026"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Victor-Johnson/tfl-intel/main/docs/portfolio/assets/metabase-live.png",
+      "caption": "The public Metabase dashboard on 24 December 2026"
     },
     {
       "url": "https://raw.githubusercontent.com/Victor-Johnson/tfl-intel/main/docs/portfolio/assets/architecture.svg",
@@ -54,7 +59,7 @@
     {
       "title": "Coverage remains separate from uptime",
       "language": "sql",
-      "code": "round(100.0 * good_service_observations / nullif(total_observations, 0), 2) as observed_uptime_pct,\nround(100.0 * total_observations / 288, 2) as full_day_coverage_pct"
+      "code": "round(100.0 * good_service_observations / nullif(operating_observations, 0), 2) as observed_uptime_pct,\nround(100.0 * total_observations / 288, 2) as full_day_coverage_pct"
     }
   ]
 }

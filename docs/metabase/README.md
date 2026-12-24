@@ -77,7 +77,7 @@ All traveler history questions read at most the last 90 days; the trend and
 weekday/hour pattern exclude the partial current local day. The daily backup
 job verifies a full operational-Postgres restore into a disposable database
 before pruning operational raw observations, invalid records, and unreferenced
-run rows older than 90 days. The next DuckDB rebuild removes them from marts.
+run rows older than 400 days. The next DuckDB rebuild removes them from marts.
 Backups can retain older data until their own rotation; the off-host backup
 policy must be set separately. A test restore on the same host is not disaster
 recovery proof.

@@ -2,6 +2,8 @@ select
     mode_name,
     line_name,
     observed_uptime_pct_7d,
+    planned_closure_pct_7d,
+    unplanned_disruption_pct_7d,
     coverage_pct_7d,
     coverage_quality_7d,
     estimated_disruption_minutes_7d,

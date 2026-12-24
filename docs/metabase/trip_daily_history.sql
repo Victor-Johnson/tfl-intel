@@ -11,6 +11,8 @@ days as (
 select
     days.service_date,
     daily.observed_uptime_pct,
+    daily.planned_closure_pct,
+    daily.unplanned_disruption_pct,
     coalesce(daily.full_day_coverage_pct, 0) as coverage_pct,
     coalesce(daily.total_observations, 0) as observed_samples,
     coalesce(daily.coverage_quality, 'insufficient') as coverage_quality

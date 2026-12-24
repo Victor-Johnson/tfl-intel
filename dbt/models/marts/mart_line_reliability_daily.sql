@@ -8,8 +8,14 @@ with daily_observations as (
         max(line_name) as line_name,
         max(coalesce(mode_name, 'unknown')) as mode_name,
         count(*) as total_observations,
-        count(*) filter (where not is_disrupted)
+        count(*) filter (where status_category <> 'closed')
+            as operating_observations,
+        count(*) filter (where status_category = 'closed')
+            as closed_observations,
+        count(*) filter (where status_category = 'good')
             as good_service_observations,
+        count(*) filter (where status_category = 'planned')
+            as planned_closure_observations,
         count(*) filter (where is_disrupted) as disrupted_observations,
         count(*) filter (
             where normalized_status_description = 'minor delays'
@@ -20,9 +26,6 @@ with daily_observations as (
         count(*) filter (
             where normalized_status_description = 'part suspended'
         ) as part_suspended_observations,
-        count(*) filter (
-            where normalized_status_description = 'service closed'
-        ) as service_closed_observations,
         min(observed_at) as first_observed_at,
         max(observed_at) as last_observed_at
     from {{ ref('int_line_status_per_poll') }}
@@ -59,12 +62,14 @@ select
     observations.line_name,
     observations.mode_name,
     observations.total_observations,
+    observations.operating_observations,
+    observations.closed_observations,
     observations.good_service_observations,
+    observations.planned_closure_observations,
     observations.disrupted_observations,
     observations.minor_delay_observations,
     observations.severe_delay_observations,
     observations.part_suspended_observations,
-    observations.service_closed_observations,
     observations.total_observations * 5 as observed_minutes,
     observations.good_service_observations * 5
         as estimated_good_service_minutes,
@@ -72,9 +77,19 @@ select
         as estimated_disruption_minutes,
     round(
         100.0 * observations.good_service_observations
-        / nullif(observations.total_observations, 0),
+        / nullif(observations.operating_observations, 0),
         2
     ) as observed_uptime_pct,
+    round(
+        100.0 * observations.planned_closure_observations
+        / nullif(observations.operating_observations, 0),
+        2
+    ) as planned_closure_pct,
+    round(
+        100.0 * observations.disrupted_observations
+        / nullif(observations.operating_observations, 0),
+        2
+    ) as unplanned_disruption_pct,
     observations.expected_full_day_observations,
     round(
         least(

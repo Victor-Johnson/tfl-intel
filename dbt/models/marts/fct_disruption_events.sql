@@ -3,7 +3,7 @@
 with ordered as (
     select
         *,
-        lag(is_disrupted) over line_history as previous_is_disrupted,
+        lag(status_category) over line_history as previous_status_category,
         lag(observed_at) over line_history as previous_observed_at
     from {{ ref('int_line_status_per_poll') }}
     window line_history as (
@@ -14,8 +14,8 @@ boundaries as (
     select
         *,
         case
-            when previous_is_disrupted is null then 1
-            when is_disrupted <> previous_is_disrupted then 1
+            when previous_status_category is null then 1
+            when status_category <> previous_status_category then 1
             when date_diff('minute', previous_observed_at, observed_at) > 10
                 then 1
             else 0
@@ -38,7 +38,7 @@ status_segments as (
         max(line_name) as line_name,
         max(coalesce(mode_name, 'unknown')) as mode_name,
         segment_number,
-        bool_or(is_disrupted) as is_disrupted,
+        any_value(status_category) as status_category,
         min(observed_at) as segment_started_at,
         max(observed_at) as segment_last_observed_at,
         count(*) as observation_count,
@@ -55,7 +55,7 @@ with_next_segment as (
         *,
         lead(segment_started_at) over segment_history
             as next_segment_started_at,
-        lead(is_disrupted) over segment_history as next_segment_is_disrupted
+        lead(status_category) over segment_history as next_status_category
     from status_segments
     window segment_history as (
         partition by line_id order by segment_number
@@ -69,22 +69,33 @@ events as (
         line_name,
         mode_name,
         segment_started_at as event_started_at,
+        next_segment_started_at,
+        -- Only an observed return to Good Service counts as a recovery.
         case
-            when next_segment_is_disrupted = false
-                and date_diff(
-                    'minute',
-                    segment_last_observed_at,
-                    next_segment_started_at
-                ) <= 10
-                then next_segment_started_at
-        end as event_ended_at,
+            when next_segment_started_at is null then 'ongoing'
+            when date_diff(
+                'minute', segment_last_observed_at, next_segment_started_at
+            ) > 10 then 'collection_gap'
+            when next_status_category = 'good' then 'recovered'
+            when next_status_category = 'closed' then 'service_closed'
+            else 'planned_closure'
+        end as end_reason,
         observation_count,
         observation_count * 5 as observed_disruption_minutes,
         worst_status_description,
         worst_disruption_priority,
         latest_reason
     from with_next_segment
-    where is_disrupted
+    where status_category = 'unplanned'
+),
+bounded as (
+    select
+        *,
+        case
+            when end_reason not in ('ongoing', 'collection_gap')
+                then next_segment_started_at
+        end as event_ended_at
+    from events
 )
 select
     disruption_event_id,
@@ -102,5 +113,6 @@ select
     worst_status_description,
     worst_disruption_priority,
     latest_reason,
-    event_ended_at is not null as is_resolved
-from events
+    end_reason,
+    end_reason = 'recovered' as is_resolved
+from bounded

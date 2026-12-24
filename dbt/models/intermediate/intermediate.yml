@@ -3,7 +3,7 @@ version: 2
 models:
   - name: int_line_status_per_poll
     description: >-
-      One canonical status per Tube line and five-minute polling bucket. The
+      One canonical status per line and five-minute polling bucket. The
       worst status is selected within a response and the latest response wins
       when multiple runs overlap one bucket.
     columns:
@@ -13,7 +13,14 @@ models:
         data_tests: [not_null]
       - name: observation_bucket
         data_tests: [not_null]
+      - name: status_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [good, planned, unplanned, closed]
       - name: is_disrupted
+        description: True only for the unplanned category.
         data_tests: [not_null]
 
   - name: int_line_status_intervals

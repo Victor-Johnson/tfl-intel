@@ -137,3 +137,31 @@ def test_client_stops_after_three_timeouts() -> None:
             TfLLineClient(settings).get_line_status_by_mode("tube")
 
     assert route.call_count == 3
+
+
+def test_client_retries_non_json_body_then_succeeds() -> None:
+    settings = Settings(tfl_api_base_url="https://api.example.test/Line")
+
+    with respx.mock(base_url="https://api.example.test") as router:
+        route = router.get("/Line/Mode/tube/Status")
+        route.side_effect = [
+            Response(200, text=""),
+            Response(200, json=[{"id": "victoria"}]),
+        ]
+        payload = TfLLineClient(settings).get_line_status_by_mode("tube")
+
+    assert payload == [{"id": "victoria"}]
+    assert route.call_count == 2
+
+
+def test_client_reports_persistent_non_json_body() -> None:
+    settings = Settings(tfl_api_base_url="https://api.example.test/Line")
+
+    with respx.mock(base_url="https://api.example.test") as router:
+        route = router.get("/Line/Mode/tube/Status").mock(
+            return_value=Response(200, text="<html>gateway</html>")
+        )
+        with pytest.raises(RuntimeError, match="non-JSON body"):
+            TfLLineClient(settings).get_line_status_by_mode("tube")
+
+    assert route.call_count == 3

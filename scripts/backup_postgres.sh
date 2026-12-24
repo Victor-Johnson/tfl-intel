@@ -82,7 +82,7 @@ docker compose "${COMPOSE_FILES[@]}" exec -T postgres psql \
   --username "${POSTGRES_USER:-tfl_intel}" \
   --dbname "${POSTGRES_DB:-tfl_intel}" \
   --no-psqlrc --set ON_ERROR_STOP=1 --single-transaction \
-  < sql/maintenance/prune_raw_90d.sql
+  < sql/maintenance/prune_raw_history.sql
 
 if [[ "$(date -u +%u)" == 7 ]]; then
   cp "$daily_file" "$BACKUP_DIR/weekly/"
@@ -107,4 +107,4 @@ if ((${#old_metabase_weekly[@]})); then
   rm -- "${old_metabase_weekly[@]}"
 fi
 
-echo "Created $daily_file and $metabase_daily_file; pruned raw history older than 90 days"
+echo "Created $daily_file and $metabase_daily_file; pruned raw history older than 400 days"

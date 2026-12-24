@@ -1,5 +1,12 @@
 # TfL Intel
 
+**[Live dashboard](https://tfl-intel.victorjohnson.dev)** ·
+[Metabase](https://tfl-bi.victorjohnson.dev/public/dashboard/53cd9d8c-9445-4fff-a172-f3e75b6fae43) ·
+[API docs](https://tfl-intel.victorjohnson.dev/docs) ·
+[Case study](PORTFOLIO.md)
+
+![TfL Intel live dashboard](docs/portfolio/assets/dashboard-live.png)
+
 Transport for London (TfL) can tell you how a line is running now. But if you
 travel at the same time each week, you might also want to know what has
 happened on that line before.
@@ -25,11 +32,11 @@ disruption. A five-minute poll can miss shorter events.
 
 ## Where it stands
 
-The ingestion, models, API, and dashboard have passed local and CI checks. A
-private Metabase dashboard has been tested with synthetic fixture data. The
-public deployment is still being prepared, so the planned website is not yet
-a live demo. Real collected history has gaps; charts show coverage so those
-gaps remain visible.
+Live since 24 December 2026 on a single VPS, collecting every five minutes.
+Merging to `main` runs the tests and then deploys. The history starts on 6 July
+2026 and has real gaps, including one from 17 November until launch. The
+charts show coverage so those gaps stay visible, and line rankings stay blank
+until enough of the week has been collected.
 
 ## How it works
 

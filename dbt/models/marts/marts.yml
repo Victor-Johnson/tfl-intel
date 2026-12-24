@@ -173,7 +173,7 @@ models:
   - name: line_disruption_hourly
     description: >-
       Canonical line status samples by local date and hour. This supports
-      historical trip-time comparisons, not a forecast of future service.
+      historical trip-time comparisons and is the input to the trip forecast.
     columns:
       - name: service_date
         data_tests: [not_null]
@@ -194,6 +194,9 @@ models:
       - name: observation_count
         data_tests: [not_null]
       - name: operating_observation_count
+        data_tests: [not_null]
+      - name: planned_closure_observation_count
+        description: Open samples with a planned full or part closure.
         data_tests: [not_null]
       - name: observed_disruption_pct
         description: Null when the service was closed for every sample.

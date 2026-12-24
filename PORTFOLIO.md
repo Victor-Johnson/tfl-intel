@@ -124,8 +124,8 @@ still needs a clean remote CI run and deployment proof.
 3. Compare the 90-complete-day trend; missing days appear with zero coverage,
    not as Good Service.
 4. Inspect recent observed episodes and their unresolved/recovered state.
-5. Use TfL Go for a live route and alternative before traveling; this project
-   does not forecast a future disruption or plan a journey.
+5. Pick a line, date and time in the trip planner, then use TfL Go for a live
+   route. The planner estimates disruption; it does not plan a route.
 6. Trace a chart value to dbt, raw observations, and the preserved source
    payload; then demonstrate same-run replay and a failed-run recovery.
 
@@ -145,8 +145,9 @@ still needs a clean remote CI run and deployment proof.
   be proven.
 - The dashboard intentionally avoids a frontend build system. A larger product
   would split it into a separately versioned client.
-- Predictive ML is intentionally deferred. The current platform first creates
-  the reliable, coverage-labelled historical dataset that future models need.
+- The trip forecast is a simple averaging model, only slightly better than each
+  line's average on 19 unseen days. [ADR 006](docs/adr/006-trip-forecast-model.md)
+  has the results. A heavier model waits for more continuous history.
 
 ## Attribution
 

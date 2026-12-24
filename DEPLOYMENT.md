@@ -172,11 +172,11 @@ The script writes custom-format dumps for the operational Postgres database and
 the Metabase application database to `/var/backups/tfl-intel`, retaining seven
 daily and four Sunday copies of each. It checks both archives, restores the
 operational dump into a disposable database, then prunes operational raw
-history older than 90 days. A failed restore stops before pruning. Reserve
+history older than 400 days. A failed restore stops before pruning. Reserve
 disk headroom for the temporary restore. The published BI schema is
 rebuildable; the Metabase application dump preserves users, questions, and
 dashboard definitions. Copy backups outside the VPS. Backup rotation may
-retain records older than 90 days for a short period after they leave the
+retain records older than 400 days for a short period after they leave the
 operational database.
 
 Test a dump before relying on it:
@@ -217,6 +217,13 @@ docker compose -f docker-compose.yml -f docker-compose.airflow.yml \
   -f docker-compose.metabase.yml \
   -f docker-compose.production.yml start metabase
 ```
+
+## Monitoring
+
+`.github/workflows/monitor.yml` checks `/ready` and served data age from
+GitHub every 30 minutes. After launch, set the repository variable
+`MONITOR_BASE_URL` to `https://tfl-intel.victorjohnson.dev` to switch it on. A
+failed run means the site is unreachable, not ready, or over 30 minutes stale.
 
 ## Operations checklist
 

@@ -5,7 +5,7 @@ select
     worst_status_description,
     event_duration_minutes,
     observed_disruption_minutes,
-    is_resolved,
+    end_reason,
     latest_reason
 from analytics.disruption_events
 where true

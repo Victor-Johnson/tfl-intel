@@ -13,16 +13,8 @@ with classified as (
         observed_at,
         ingested_at,
         lower(trim(status_description)) as normalized_status_description,
-        lower(trim(status_description)) <> 'good service' as is_disrupted,
-        case
-            when lower(trim(status_description)) = 'good service' then 0
-            when lower(status_description) like '%closed%' then 100
-            when lower(status_description) like '%closure%' then 100
-            when lower(status_description) like '%suspend%' then 90
-            when lower(status_description) like '%severe%' then 80
-            when lower(status_description) like '%minor%' then 70
-            else 60
-        end as disruption_priority,
+        {{ status_category('status_description') }} as status_category,
+        {{ disruption_priority('status_description') }} as disruption_priority,
         count(*) over (
             partition by ingestion_run_id, line_id
         ) as source_status_count
@@ -56,7 +48,8 @@ select
     status_description,
     normalized_status_description,
     reason,
-    is_disrupted,
+    status_category,
+    status_category = 'unplanned' as is_disrupted,
     disruption_priority,
     source_status_count,
     observation_bucket,

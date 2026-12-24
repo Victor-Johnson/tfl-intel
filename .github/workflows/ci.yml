@@ -103,6 +103,9 @@ jobs:
       group: tfl-intel-production
       cancel-in-progress: false
     steps:
+      # The deploy script is piped to the server from this checkout.
+      - uses: actions/checkout@v4
+
       - name: Configure deployment SSH key
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

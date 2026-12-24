@@ -1,25 +1,38 @@
 {% docs reliability_semantics %}
 
-`observed_uptime_pct` is the share of canonical five-minute observations whose
-normalized status is `Good Service`. It is an analytical estimate, not an
+Every canonical five-minute observation falls into one `status_category`:
+
+| Category | TfL statuses | Effect |
+|---|---|---|
+| `good` | Good Service | Counts as uptime. |
+| `planned` | Planned Closure, Part Closure | Reported as `planned_closure_pct`. |
+| `unplanned` | Every other status | Reported as `unplanned_disruption_pct`; forms disruption episodes. |
+| `closed` | Service Closed (normally overnight) | Leaves the denominator; still counts as collected data. |
+
+`observed_uptime_pct` is `good / (good + planned + unplanned)`. The three
+percentages share that operating-sample denominator and total 100%, apart from
+rounding. All three are null when a service was closed for every sample. It is an analytical estimate, not an
 official TfL availability or SLA measure.
 
 Rules:
 
-- Multiple statuses in one API response resolve to the worst status.
+- Multiple statuses in one API response resolve to the worst status, where
+  unplanned outranks planned, planned outranks closed, and closed outranks good.
 - Multiple runs in one five-minute bucket resolve to the latest run.
 - Every canonical poll represents at most five observed minutes.
 - A gap over ten minutes breaks disruption continuity; missing time is unknown
   and never silently counted as uptime or disruption.
-- Planned closures remain disruptions because the source reports the passenger
-  experience as unavailable or degraded. They can be segmented later when a
-  reliable planned/unplanned indicator is available.
+- Only an observed return to Good Service resolves an episode. `end_reason`
+  records when closure, a planned closure, or a collection gap ended it instead.
+- The planned/unplanned split relies on TfL's status description. TfL can use
+  another status during engineering work, so it is an approximation.
 - Daily coverage is reliable from 90%, provisional from 70%, and insufficient
   below 70%. The denominator is the number of five-minute buckets between
   Europe/London midnights: normally 288, but 276 or 300 on clock-change days.
   Seven-day coverage uses the same thresholds over all buckets in the local
   seven-calendar-day window, including days with no observations.
-- Rankings are directional whenever their coverage is not `reliable`.
+- Lines with `insufficient` coverage are unranked. `provisional` rankings are
+  directional.
 
 Model grains and keys:
 

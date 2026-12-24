@@ -3,111 +3,99 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Current and historical TfL line status, with collection coverage shown beside every figure.">
   <title>TfL Reliability Intelligence</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #090e15; --panel: #121b27; --panel-2: #192536;
-      --text: #f4f7fb; --muted: #96a6bb; --line: #29384c;
-      --accent: #55d6c8; --blue: #72a7ff; --danger: #ff7180;
-      --warn: #ffc857; --good: #67dc93;
+      --bg: #0b0f15; --surface: #141a22; --raised: #1d2530; --line: #2b3644;
+      --text: #eef2f6; --muted: #a3afbd; --link: #7db8f5;
+      --good: #0aac23; --planned: #fbb315; --unplanned: #dc3c3d; --closed: #5d6a79;
+      --coverage: #338ced;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0; color: var(--text);
-      font: 15px/1.5 Inter, ui-sans-serif, system-ui, sans-serif;
-      background: radial-gradient(circle at 80% -20%, #153f50 0, transparent 38rem), var(--bg);
-    }
-    main { width: min(1180px, calc(100% - 32px)); margin: auto; padding: 42px 0 64px; }
-    header, .panel-head, .controls, .event-top, .legend, .status-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 16px;
-    }
-    header { align-items: end; margin-bottom: 28px; }
-    .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 750; }
-    h1 { margin: 4px 0 5px; font-size: clamp(30px, 5vw, 54px); letter-spacing: -.045em; line-height: 1; }
-    h2 { font-size: 18px; margin: 0; }
-    p, .muted { color: var(--muted); margin: 0; }
-    .live { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--muted); }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 16px var(--good); }
-    .dot.stale { background: var(--danger); box-shadow: 0 0 16px var(--danger); }
-    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-    .card, .panel, .notice { border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); border-radius: 16px; }
-    .card { padding: 18px; min-height: 112px; }
-    .card span { color: var(--muted); font-size: 13px; }
-    .card strong { display: block; margin-top: 12px; font-size: 28px; letter-spacing: -.03em; }
-    .notice { display: none; padding: 13px 16px; margin: 0 0 18px; color: var(--warn); border-color: #6b5728; background: #241f13; }
-    .notice.show { display: block; }
-    .notice.danger { color: var(--danger); border-color: #6d303b; background: #29161c; }
-    .panel { overflow: hidden; margin-top: 18px; }
-    .network-controls { padding: 15px 20px; margin-bottom: 18px; }
-    .viz-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-    .viz-grid .panel { margin-top: 0; }
-    .viz-body { padding: 18px 20px; min-height: 250px; }
-    .status-bar { display: flex; height: 34px; overflow: hidden; border-radius: 8px; background: var(--panel-2); margin: 12px 0 20px; }
-    .status-segment { min-width: 2px; border-right: 2px solid var(--panel); }
-    .status-segment.good { background: var(--good); }
-    .status-segment.disrupted { background: var(--danger); }
-    .status-list { display: grid; gap: 9px; }
-    .status-row { font-size: 13px; }
-    .status-row i { width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
-    .status-row i.disrupted { background: var(--danger); }
-    .status-row span:first-of-type { flex: 1; }
-    #scatter-chart { width: 100%; height: auto; min-height: 220px; }
-    .scatter-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
-    .heatmap-wrap { padding: 18px 20px 22px; overflow-x: auto; }
-    .heatmap { display: grid; grid-template-columns: 38px repeat(24, minmax(22px, 1fr)); gap: 3px; min-width: 720px; }
-    .heat-cell, .heat-label { min-height: 24px; border-radius: 4px; display: grid; place-items: center; font-size: 10px; }
-    .heat-cell { background: var(--panel-2); color: transparent; }
-    .heat-cell:hover { color: var(--text); outline: 1px solid var(--text); }
-    .heat-label { color: var(--muted); }
-    .mode-table td:nth-child(n+3) { font-variant-numeric: tabular-nums; }
-    .panel-head { padding: 18px 20px; border-bottom: 1px solid var(--line); }
-    .controls { justify-content: flex-start; flex-wrap: wrap; }
-    label { color: var(--muted); font-size: 13px; }
-    select {
-      margin-left: 7px; padding: 7px 30px 7px 10px; color: var(--text);
-      background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
-    }
-    .chart-wrap { padding: 18px 20px 8px; }
-    #trend-chart { width: 100%; height: auto; min-height: 230px; }
-    .chart-grid { stroke: var(--line); stroke-width: 1; }
-    .chart-label { fill: var(--muted); font-size: 11px; }
-    .uptime-line { fill: none; stroke: var(--accent); stroke-width: 3; }
-    .coverage-line { fill: none; stroke: var(--blue); stroke-width: 2; stroke-dasharray: 6 5; }
-    .legend { justify-content: flex-end; padding: 0 20px 15px; color: var(--muted); font-size: 12px; }
-    .key::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--accent); }
-    .key.coverage::before { background: var(--blue); }
+    body { margin: 0; color: var(--text); background: var(--bg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { width: min(1160px, calc(100% - 32px)); margin: auto; padding: 36px 0 56px; }
+    a { color: var(--link); }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+    h1 { margin: 0 0 6px; font-size: clamp(28px, 4.5vw, 42px); letter-spacing: -.03em; line-height: 1.1; }
+    h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    header { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+    header > div:first-child { max-width: 640px; }
+    .fresh { display: flex; align-items: center; gap: 8px; }
+    .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--closed); }
+    .dot.ok { background: var(--good); } .dot.stale { background: var(--unplanned); }
+    .bi-link { font-weight: 600; }
+    .notice { padding: 12px 16px; margin-bottom: 20px; border: 1px solid var(--planned); border-radius: 10px; background: #2a2212; }
+    .notice.error { border-color: var(--unplanned); background: #2c171a; }
+    [hidden] { display: none !important; }
+    section { margin-top: 36px; }
+    .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    .busy { opacity: .55; }
+
+    .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
+    .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .tile strong { display: block; overflow-wrap: anywhere; }
+    .state { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+    .icon { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-size: 11px; font-weight: 800; line-height: 1; color: #fff; }
+    .icon.good { background: var(--good); color: #08130a; } .icon.planned { background: var(--planned); color: #0b0b0b; }
+    .icon.unplanned { background: var(--unplanned); } .icon.closed { background: var(--closed); }
+    .tile details { margin-top: 6px; font-size: 13px; color: var(--muted); }
+    summary { cursor: pointer; color: var(--link); width: fit-content; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+    label { color: var(--muted); font-size: 14px; }
+    select { margin-left: 8px; min-height: 38px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; max-width: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 10px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .stat b { display: block; font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+    .key { display: inline-flex; align-items: center; gap: 7px; }
+    .key::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+    .split { display: flex; gap: 2px; height: 8px; min-width: 110px; }
+    .split i { display: block; background: var(--c); }
+    .split i:first-child { border-radius: 4px 0 0 4px; } .split i:last-child { border-radius: 0 4px 4px 0; } .split i:only-child { border-radius: 4px; }
+
+    .scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 13px 20px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
-    tr:last-child td { border-bottom: 0; }
-    tbody tr:hover { background: var(--panel-2); }
-    .rank { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .metric { font-variant-numeric: tabular-nums; font-weight: 700; }
-    .bar { width: 110px; height: 6px; background: #253347; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 9px; }
-    .bar > i { display: block; height: 100%; background: var(--accent); }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
-    .insufficient { color: var(--danger); background: #421f29; }
-    .provisional { color: var(--warn); background: #40351c; }
-    .reliable { color: var(--good); background: #173c2a; }
-    .event-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 16px; }
-    .event { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
-    .event p { margin-top: 8px; font-size: 13px; }
-    .status { color: var(--danger); font-weight: 700; }
-    .empty, .error { padding: 26px 20px; color: var(--muted); }
-    .error { color: var(--danger); }
-    footer { margin-top: 24px; color: var(--muted); font-size: 12px; text-align: center; }
-    footer a { color: var(--accent); }
-    .bi-link { color: var(--accent); text-decoration: none; font-weight: 700; }
-    .bi-link:hover { text-decoration: underline; }
-    @media (max-width: 800px) {
-      header { display: block; } .live { margin-top: 14px; }
-      .cards { grid-template-columns: repeat(2, 1fr); }
-      .event-grid, .viz-grid { grid-template-columns: 1fr; } .table-wrap { overflow-x: auto; }
-    }
-    @media (max-width: 480px) {
-      main { width: min(100% - 20px, 1180px); padding-top: 28px; }
-      .cards { grid-template-columns: 1fr; }
+    caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 8px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-size: 13px; font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+    tbody th { color: var(--text); font-size: 15px; }
+    .viewtable { margin-top: 14px; font-size: 13px; }
+    .viewtable .scroll { max-height: 320px; overflow: auto; margin-top: 8px; }
+    .viewtable th, .viewtable td { padding: 5px 10px; font-size: 13px; }
+
+    .heat { display: grid; grid-template-columns: 38px repeat(24, minmax(20px, 1fr)); gap: 2px; min-width: 640px; }
+    .heat span { min-height: 24px; display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+    .cell { border-radius: 3px; background: var(--c); }
+    .cell:hover { outline: 2px solid var(--text); }
+    .cell.shut { background: none; border: 1px solid var(--line); }
+    .cell.none { background: none; }
+    .ramp { display: inline-flex; gap: 2px; margin: 0 8px; vertical-align: middle; }
+    .ramp i { width: 18px; height: 10px; background: var(--c); }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: var(--muted); font: 12px system-ui, sans-serif; }
+    .grid { stroke: var(--line); stroke-width: 1; }
+    .hit { fill: transparent; } .hit:hover { fill: rgba(255, 255, 255, .09); }
+    .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-top: 12px; }
+    .event { background: var(--raised); border-radius: 10px; padding: 12px 14px; font-size: 14px; overflow-wrap: anywhere; }
+    .event p { margin-top: 5px; }
+    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 28px; }
+    .how h3 { margin: 0 0 4px; font-size: 15px; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 16px; font-weight: 600; }
+    footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+    #tip { position: fixed; z-index: 9; pointer-events: none; max-width: 270px; padding: 8px 11px; white-space: pre-line; font-size: 13px; background: #060a0f; border: 1px solid var(--line); border-radius: 8px; }
+    @media (max-width: 760px) {
+      .stats { grid-template-columns: repeat(2, 1fr); } .how { grid-template-columns: 1fr; }
+      .panel { padding: 14px; } main { width: calc(100% - 24px); padding-top: 24px; } section { margin-top: 28px; }
+      .board { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .stat b { font-size: 25px; }
     }
   </style>
 </head>
@@ -115,278 +103,333 @@
   <main>
     <header>
       <div>
-        <div class="eyebrow">TfL Intel / Operations</div>
-        <h1>Reliability pulse</h1>
-        <p>Coverage-aware performance across TfL rail and tram services.</p>
+        <h1>How reliable is your line?</h1>
+        <p class="muted">TfL shows how lines are running now. This keeps the history, and shows how much of it was actually collected.</p>
       </div>
-      <div>
-        <div class="live"><i class="dot" id="health-dot"></i><span id="freshness">Loading snapshot…</span></div>
-        <p><a class="bi-link" href="https://tfl-bi.victorjohnson.dev" rel="noopener">Open BI workspace ↗</a></p>
+      <div class="small">
+        <div class="fresh"><i class="dot" id="fresh-dot"></i><span id="fresh-text">Loading…</span></div>
+        <!-- BI_WORKSPACE_LINK -->
       </div>
     </header>
+    <div class="notice" id="notice" role="status" hidden></div>
 
-    <section class="cards" aria-label="Summary metrics">
-      <article class="card"><span>Least reliable line</span><strong id="least-line">—</strong></article>
-      <article class="card"><span>Best observed uptime</span><strong id="best-uptime">—</strong></article>
-      <article class="card"><span>Selected open disruptions</span><strong id="open-events">—</strong></article>
-      <article class="card"><span>Seven-day coverage</span><strong id="coverage">—</strong></article>
+    <section style="margin-top:0" aria-labelledby="board-title">
+      <div class="head"><h2 id="board-title">Status now</h2><span class="muted small" id="board-summary"></span></div>
+      <div class="board" id="board"></div>
     </section>
-    <aside class="notice" id="quality-notice" role="status"></aside>
 
-    <section class="panel network-controls">
-      <div class="controls">
-        <label>Mode<select id="mode-select" aria-label="Filter transport mode"><option value="">All modes</option></select></label>
-        <label>Network window<select id="network-days" aria-label="Select network window"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
-        <span class="muted">Filters the network views and leaderboard</span>
+    <section aria-labelledby="history-title">
+      <div class="head"><h2 id="history-title">What the history shows</h2><span class="muted small" id="window-label"></span></div>
+      <div class="filters">
+        <label>Window<select id="days"><option value="7">7 days</option><option value="30">30 days</option><option value="90" selected>90 days</option></select></label>
+        <label>Mode<select id="mode"><option value="">All modes</option></select></label>
       </div>
+      <div class="stats" id="stats"></div>
+      <p class="muted small"><span id="stats-basis"></span> Shares are of the times a line was open. Normal overnight closure is left out.</p>
     </section>
 
-    <section class="viz-grid" aria-label="Network visualisations">
-      <article class="panel">
-        <div class="panel-head"><h2>Passenger-visible status mix</h2><span class="muted" id="status-total">—</span></div>
-        <div class="viz-body"><div class="status-bar" id="status-bar"></div><div class="status-list" id="status-list"><div class="empty">Loading status mix…</div></div></div>
-      </article>
-      <article class="panel">
-        <div class="panel-head"><h2>Coverage vs observed uptime</h2><span class="muted">Each dot is a line</span></div>
-        <div class="viz-body"><svg id="scatter-chart" viewBox="0 0 520 230" role="img" aria-label="Line coverage versus observed uptime scatter plot"></svg></div>
-      </article>
+    <section class="panel" aria-labelledby="heat-title">
+      <div class="head"><h2 id="heat-title">When unplanned disruption was seen</h2>
+        <span class="muted small">0%<span class="ramp" id="ramp" aria-hidden="true"></span>50% or more · outlined = closed · blank = no data</span></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Disruption by weekday and hour, London time"><div class="heat" id="heat"></div></div>
+      <details class="viewtable"><summary>View as table</summary><div class="scroll" id="heat-table"></div></details>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Disruption rate by weekday and hour</h2><span class="muted">Europe/London time · darker means more disruption</span></div>
-      <div class="heatmap-wrap"><div class="heatmap" id="heatmap"><div class="empty">Loading hourly pattern…</div></div></div>
+    <section class="panel" aria-labelledby="line-title">
+      <div class="head"><h2 id="line-title">Day by day</h2><label>Line<select id="line"></select></label></div>
+      <div class="legend" id="legend"></div>
+      <div id="trend" style="margin-top:12px"></div>
+      <details class="viewtable"><summary>View as table</summary><div class="scroll" id="trend-table"></div></details>
+      <h3 style="margin:22px 0 0;font-size:16px">Latest unplanned disruptions</h3>
+      <div class="events" id="events"></div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>Mode comparison</h2><span class="muted">Weighted uptime, coverage-aware</span></div>
-      <div class="table-wrap">
-        <table class="mode-table"><thead><tr><th>Mode</th><th>Lines</th><th>Observed uptime</th><th>Coverage</th><th>Disrupted samples</th><th>Events</th><th>Mean recovery</th></tr></thead>
-        <tbody id="mode-summary"><tr><td colspan="7" class="empty">Loading mode comparison…</td></tr></tbody></table>
+    <section class="panel" aria-labelledby="rank-title">
+      <div class="head"><h2 id="rank-title">Lines compared over seven days</h2><span class="muted small" id="rank-order"></span></div>
+      <p class="small muted" id="rank-note" style="margin-bottom:8px"></p>
+      <div class="scroll" id="ranking"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="mode-title">
+      <div class="head"><h2 id="mode-title">Modes compared</h2><span class="muted small">Same window as above</span></div>
+      <div class="scroll" id="modes"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="how-title">
+      <h2 id="how-title" style="margin-bottom:12px">How this works</h2>
+      <div class="how">
+        <div><h3>Collect</h3><p class="muted">Airflow polls TfL every five minutes and keeps each response in Postgres.</p></div>
+        <div><h3>Test</h3><p class="muted">dbt rebuilds the history in DuckDB. If a check fails, the last good version stays live.</p></div>
+        <div><h3>Show the gaps</h3><p class="muted">A missed poll lowers coverage. It is never counted as good service.</p></div>
       </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2>Daily reliability trend</h2>
-        <div class="controls">
-          <label>Line<select id="line-select" aria-label="Select line"></select></label>
-          <label>Window<select id="days-select" aria-label="Select day window"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option></select></label>
-        </div>
+      <div class="links">
+        <a href="https://github.com/Victor-Johnson/tfl-intel/blob/main/PORTFOLIO.md">Case study</a>
+        <a href="https://github.com/Victor-Johnson/tfl-intel">Source code</a>
+        <a href="/docs">API docs</a>
       </div>
-      <div class="chart-wrap" id="chart-container"><svg id="trend-chart" viewBox="0 0 960 250" role="img" aria-label="Daily uptime and coverage trend"></svg></div>
-      <div class="legend"><span class="key">Observed uptime</span><span class="key coverage">Data coverage</span></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>Seven-day reliability leaderboard</h2><span class="muted">Lower uptime ranks first · selected mode</span></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Rank</th><th>Line</th><th>Observed uptime</th><th>Disruption</th><th>Events</th><th>Coverage</th></tr></thead>
-          <tbody id="leaderboard"><tr><td colspan="6" class="empty">Loading reliability…</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>Selected line disruptions</h2><span class="muted" id="event-context">Latest observed episodes</span></div>
-      <div class="event-grid" id="events"><div class="empty">Loading disruptions…</div></div>
     </section>
     <footer>
       Unofficial portfolio project.
-      <a href="https://tfl.gov.uk/info-for/open-data-users/" rel="noopener">Data provided by Transport for London</a>.
-      Observed reliability is not an official TfL service-level measure.
+      <a href="https://tfl.gov.uk/info-for/open-data-users/">Data provided by Transport for London</a>.
+      These figures come from five-minute samples and are not an official TfL measure. Check TfL before you travel.
     </footer>
   </main>
+  <div id="tip" role="tooltip" hidden></div>
   <script>
-    const escapeHtml = (value) => String(value ?? "")
-      .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;").replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
-    const fmt = (value) => new Intl.DateTimeFormat("en-GB", {
-      dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London"
-    }).format(new Date(value));
-    const prettyMode = (value) => ({
-      tube: "Tube", "elizabeth-line": "Elizabeth line", dlr: "DLR",
-      overground: "London Overground", tram: "Tram"
-    }[value] || value);
-    const getJson = async (path) => {
+    const $ = (id) => document.getElementById(id);
+    const CATS = {
+      good: {label: "Good service", icon: "✓", color: "var(--good)"},
+      planned: {label: "Planned closure", icon: "–", color: "var(--planned)"},
+      unplanned: {label: "Unplanned disruption", icon: "!", color: "var(--unplanned)"},
+      closed: {label: "Closed", icon: "×", color: "var(--closed)"}
+    };
+    const MODES = {tube: "Tube", "elizabeth-line": "Elizabeth line", dlr: "DLR", overground: "London Overground", tram: "Tram"};
+    const RAMP = ["#1c2f49", "#0f4a96", "#2370cd", "#519ced", "#9dc8f7", "#e3f0fe"];
+    const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
+    const END = {recovered: "returned to good service", service_closed: "still disrupted at closing time",
+      planned_closure: "became a planned closure", collection_gap: "end unknown, polls were missed", ongoing: "not seen to end yet"};
+    const STALE_MINUTES = 15;
+
+    // Text always goes through textContent, so API values cannot inject markup.
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(props)) {
+        if (key === "color") node.style.setProperty("--c", value);
+        else if (key === "width") node.style.width = value;
+        else node.setAttribute(key, value);
+      }
+      node.append(...children.filter((child) => child != null));
+      return node;
+    }
+    function svg(tag, attrs, text) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    const pct = (value) => value == null ? "–" : `${value.toFixed(1)}%`;
+    const hour = (value) => `${String(value).padStart(2, "0")}:00`;
+    const stamp = (value) => new Intl.DateTimeFormat("en-GB", {dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London"}).format(new Date(value));
+    const day = (iso, year) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {day: "numeric", month: "short", ...(year && {year: "numeric"})});
+    const shiftDay = (iso, by) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10); };
+    const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+    function duration(minutes) {
+      const m = Math.round(minutes);
+      return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+    }
+    function age(minutes) {
+      if (minutes < 120) return plural(minutes, "minute");
+      return minutes < 2880 ? plural(Math.round(minutes / 60), "hour") : plural(Math.round(minutes / 1440), "day");
+    }
+    async function getJson(path) {
       const response = await fetch(path);
       if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
       return response.json();
-    };
-
-    function renderStatusMix(rows) {
-      const total = rows.reduce((sum, row) => sum + row.observation_count, 0);
-      document.querySelector("#status-total").textContent = `${total.toLocaleString()} observations`;
-      document.querySelector("#status-bar").innerHTML = rows.map((row) =>
-        `<span class="status-segment ${row.is_disrupted ? "disrupted" : "good"}" style="width:${row.observation_pct}%" title="${escapeHtml(row.status_description)}: ${row.observation_pct}%"></span>`
-      ).join("");
-      document.querySelector("#status-list").innerHTML = rows.length ? rows.map((row) => `
-        <div class="status-row"><i class="${row.is_disrupted ? "disrupted" : ""}"></i>
-        <span>${escapeHtml(row.status_description)}</span><strong>${row.observation_pct.toFixed(1)}%</strong>
-        <span class="muted">${row.observation_count.toLocaleString()}</span></div>`).join("") : '<div class="empty">No status observations available.</div>';
     }
-
-    function renderScatter(rows) {
-      const svg = document.querySelector("#scatter-chart");
-      if (!rows.length) {
-        svg.innerHTML = '<text x="260" y="115" text-anchor="middle" class="chart-label">No line metrics available</text>';
-        return;
-      }
-      const width = 520, height = 230, left = 44, right = 18, top = 16, bottom = 34;
-      const x = (value) => left + value * (width - left - right) / 100;
-      const y = (value) => top + (100 - value) * (height - top - bottom) / 100;
-      const grid = [0, 25, 50, 75, 100].map((value) => `
-        <line x1="${x(value)}" y1="${top}" x2="${x(value)}" y2="${height - bottom}" class="chart-grid" />
-        <line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" class="chart-grid" />
-        <text x="${x(value)}" y="${height - 10}" text-anchor="middle" class="chart-label">${value}%</text>
-        <text x="${left - 7}" y="${y(value) + 4}" text-anchor="end" class="chart-label">${value}</text>`).join("");
-      const dots = rows.map((row) => `<circle cx="${x(row.coverage_pct)}" cy="${y(row.observed_uptime_pct)}" r="6" class="scatter-dot"><title>${escapeHtml(row.line_name)}: ${row.coverage_pct.toFixed(1)}% coverage, ${row.observed_uptime_pct.toFixed(1)}% uptime</title></circle>`).join("");
-      svg.innerHTML = `${grid}${dots}<text x="${width / 2}" y="${height - 1}" text-anchor="middle" class="chart-label">Coverage</text><text x="12" y="${height / 2}" text-anchor="middle" transform="rotate(-90 12 ${height / 2})" class="chart-label">Observed uptime</text>`;
+    function table(caption, columns, rows) {
+      const head = el("tr", {}, ...columns.map(([name, numeric]) => el("th", {scope: "col", ...(numeric && {class: "num"})}, name)));
+      const body = rows.map((cells) => el("tr", {}, ...cells.map((cell, i) =>
+        el(i ? "td" : "th", {...(i ? {} : {scope: "row"}), ...(columns[i][1] && {class: "num"})}, cell))));
+      return el("table", {}, caption && el("caption", {}, caption), el("thead", {}, head), el("tbody", {}, ...body));
     }
-
-    function renderHeatmap(rows) {
-      const values = new Map(rows.map((row) => [`${row.weekday_index}-${row.hour_of_day}`, row]));
-      const days = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
-      const header = '<div></div>' + Array.from({length: 24}, (_, hour) => `<div class="heat-label">${hour % 3 === 0 ? String(hour).padStart(2, "0") : ""}</div>`).join("");
-      const cells = days.map(([dayIndex, dayName]) => `<div class="heat-label">${dayName}</div>` + Array.from({length: 24}, (_, hour) => {
-        const row = values.get(`${dayIndex}-${hour}`);
-        const pct = row?.disruption_pct || 0;
-        const opacity = row ? Math.max(.12, pct / 100) : .04;
-        const detail = row ? `${pct.toFixed(1)}% · ${row.disrupted_observation_count}/${row.observation_count}` : "No observations";
-        return `<div class="heat-cell" style="background:rgba(255,113,128,${opacity})" title="${dayName} ${String(hour).padStart(2, "0")}:00 · ${detail}">${row ? pct.toFixed(0) : ""}</div>`;
-      }).join("")).join("");
-      document.querySelector("#heatmap").innerHTML = header + cells;
+    function state(category, text) {
+      const cat = CATS[category];
+      return el("span", {class: "state"}, el("i", {class: `icon ${category}`, "aria-hidden": "true"}, cat.icon), text ?? cat.label);
     }
-
-    function renderModeSummary(rows) {
-      document.querySelector("#mode-summary").innerHTML = rows.length ? rows.map((row) => `
-        <tr><td><strong>${escapeHtml(prettyMode(row.mode_name))}</strong></td><td>${row.line_count}</td>
-        <td>${row.observed_uptime_pct.toFixed(1)}%</td><td>${row.average_coverage_pct.toFixed(1)}%</td>
-        <td>${row.disrupted_observations.toLocaleString()}</td><td>${row.disruption_event_count}</td>
-        <td>${row.mean_recovery_minutes == null ? "—" : `${row.mean_recovery_minutes.toFixed(0)} min`}</td></tr>`).join("") : '<tr><td colspan="7" class="empty">No mode data available.</td></tr>';
+    function split(row) {
+      const parts = [["good", row.observed_uptime_pct], ["planned", row.planned_closure_pct], ["unplanned", row.unplanned_disruption_pct]].filter(([, v]) => v > 0);
+      const text = parts.map(([key, v]) => `${pct(v)} ${CATS[key].label.toLowerCase()}`).join("\n");
+      return el("div", {class: "split", role: "img", "aria-label": text.replaceAll("\n", ", "), "data-tip": text},
+        ...parts.map(([key, v]) => el("i", {color: CATS[key].color, width: `${v}%`})));
     }
+    const coverageText = (value, quality) => `${pct(value)} ${ {insufficient: "(too low)", provisional: "(partial)", reliable: ""}[quality] ?? ""}`.trim();
 
-    function renderTrend(rows) {
-      const svg = document.querySelector("#trend-chart");
-      if (!rows.length) {
-        svg.innerHTML = '<text x="480" y="125" text-anchor="middle" class="chart-label">No daily history available</text>';
-        return;
-      }
-      const data = [...rows].reverse();
-      const width = 960, height = 250, left = 44, right = 18, top = 15, bottom = 34;
-      const plotWidth = width - left - right, plotHeight = height - top - bottom;
-      const x = (index) => left + (data.length === 1 ? plotWidth / 2 : index * plotWidth / (data.length - 1));
-      const y = (value) => top + (100 - value) * plotHeight / 100;
-      const points = (field) => data.map((row, index) => `${x(index)},${y(row[field])}`).join(" ");
-      const grid = [0, 25, 50, 75, 100].map((value) => `
-        <line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" class="chart-grid" />
-        <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end" class="chart-label">${value}%</text>`).join("");
-      const labels = data.map((row, index) => index % Math.max(1, Math.ceil(data.length / 6)) === 0 ?
-        `<text x="${x(index)}" y="${height - 8}" text-anchor="middle" class="chart-label">${new Date(`${row.service_date}T12:00:00`).toLocaleDateString("en-GB", {day: "2-digit", month: "short"})}</text>` : "").join("");
-      svg.innerHTML = `${grid}${labels}<polyline points="${points("observed_uptime_pct")}" class="uptime-line"/><polyline points="${points("full_day_coverage_pct")}" class="coverage-line"/>`;
+    function renderFreshness(fresh, latest) {
+      const minutes = fresh.minutes_since_latest_success;
+      const stale = minutes == null || minutes > STALE_MINUTES;
+      $("fresh-dot").className = `dot ${stale ? "stale" : "ok"}`;
+      $("fresh-text").textContent = minutes == null ? "No data collected yet" : `Updated ${age(minutes)} ago`;
+      $("board-title").textContent = stale ? "Last known status" : "Status now";
+      if (stale) showNotice(minutes == null ? "No successful poll has been recorded yet."
+        : `Collection is behind. The latest data is from ${stamp(fresh.latest_success_finished_at)}, so nothing here is current.`);
+      else $("notice").hidden = true;
     }
-
-    async function loadLineDetails() {
-      const lineId = document.querySelector("#line-select").value;
-      const days = document.querySelector("#days-select").value;
-      if (!lineId) return;
-      try {
-        const [daily, events] = await Promise.all([
-          getJson(`/api/v1/lines/${encodeURIComponent(lineId)}/reliability/daily?days=${days}`),
-          getJson(`/api/v1/disruptions?line_id=${encodeURIComponent(lineId)}&limit=8`)
-        ]);
-        renderTrend(daily);
-        document.querySelector("#open-events").textContent = events.filter((event) => !event.is_resolved).length;
-        document.querySelector("#event-context").textContent = `${document.querySelector("#line-select").selectedOptions[0].text} · latest episodes`;
-        document.querySelector("#events").innerHTML = events.length ? events.map((event) => `
-          <article class="event">
-            <div class="event-top"><strong>${escapeHtml(event.line_name)}</strong><span class="status">${escapeHtml(event.worst_status_description)}</span></div>
-            <p>${fmt(event.event_started_at)} · ${event.is_resolved ? `${Math.round(event.event_duration_minutes)} minutes` : "Ongoing or unresolved"}</p>
-            <p>${escapeHtml(event.latest_reason || "No disruption reason supplied by TfL.")}</p>
-          </article>`).join("") : '<div class="empty">No disruption events available.</div>';
-      } catch (error) {
-        document.querySelector("#events").innerHTML = `<div class="error">Unable to load line details: ${escapeHtml(error.message)}</div>`;
-      }
+    function showNotice(text, error) {
+      $("notice").textContent = text;
+      $("notice").className = `notice${error ? " error" : ""}`;
+      $("notice").hidden = false;
     }
-
-    async function loadDashboard() {
-      try {
-        const mode = document.querySelector("#mode-select").value;
-        const days = document.querySelector("#network-days").value;
-        const modeParam = mode ? `&mode_name=${encodeURIComponent(mode)}` : "";
-        const [reliability, freshness, modes, statusMix, heatmap] = await Promise.all([
-          getJson(`/api/v1/lines/reliability?min_coverage_pct=0${modeParam}`),
-          getJson("/api/v1/pipeline/freshness"),
-          getJson(`/api/v1/network/reliability-by-mode?days=${days}`),
-          getJson(`/api/v1/network/status-mix?days=${days}${modeParam}`),
-          getJson(`/api/v1/network/disruption-heatmap?days=${days}${modeParam}`)
-        ]);
-        const modeSelector = document.querySelector("#mode-select");
-        const selectedMode = modeSelector.value;
-        modeSelector.innerHTML = '<option value="">All modes</option>' + modes.map((row) =>
-          `<option value="${escapeHtml(row.mode_name)}">${escapeHtml(prettyMode(row.mode_name))}</option>`
-        ).join("");
-        modeSelector.value = selectedMode;
-        renderModeSummary(modes);
-        renderStatusMix(statusMix);
-        renderHeatmap(heatmap);
-        renderScatter(reliability);
-        const stale = freshness.minutes_since_latest_success == null || freshness.minutes_since_latest_success > 15;
-        document.querySelector("#health-dot").classList.toggle("stale", stale);
-        document.querySelector("#freshness").textContent = freshness.latest_success_finished_at
-          ? `Snapshot ${fmt(freshness.latest_success_finished_at)} · ${freshness.minutes_since_latest_success} min ago`
-          : "No successful snapshot yet";
-        const notice = document.querySelector("#quality-notice");
-        if (stale) {
-          notice.textContent = "Pipeline warning: the latest successful snapshot is more than 15 minutes old.";
-          notice.className = "notice show danger";
-        } else if (reliability.length && reliability[0].coverage_quality !== "reliable") {
-          notice.textContent = `Coverage is ${reliability[0].coverage_quality} (${reliability[0].coverage_pct.toFixed(1)}%). Rankings are directional until at least 90% of the seven-day window is observed.`;
-          notice.className = "notice show";
-        } else {
-          notice.className = "notice";
+    function renderBoard(rows) {
+      const order = {unplanned: 0, planned: 1, good: 2, closed: 3};
+      const sorted = [...rows].sort((a, b) => order[a.status_category] - order[b.status_category] || a.line_name.localeCompare(b.line_name));
+      const troubled = rows.filter((row) => row.status_category === "unplanned").length;
+      $("board-summary").textContent = rows.length ? `${troubled} of ${rows.length} lines with unplanned disruption` : "";
+      const open = new Set([...document.querySelectorAll("#board details[open]")].map((node) => node.dataset.line));
+      $("board").replaceChildren(...sorted.map((row) => {
+        const details = row.reason && row.status_category !== "good" && el("details", {"data-line": row.line_id, ...(open.has(row.line_id) && {open: ""})},
+          el("summary", {"aria-label": `Reason for ${row.line_name}`}, "Reason"), row.reason);
+        return el("article", {class: "tile"}, el("strong", {}, row.line_name), state(row.status_category, row.status_description), details || null);
+      }));
+      if (!rows.length) $("board").replaceChildren(el("p", {class: "muted"}, "No line status collected yet."));
+    }
+    function renderStats(mix, modes, mode, days) {
+      const count = (key) => mix.filter((row) => row.status_category === key).reduce((sum, row) => sum + row.observation_count, 0);
+      const operating = count("good") + count("planned") + count("unplanned");
+      const share = (key) => operating ? 100 * count(key) / operating : null;
+      const scope = modes.filter((row) => !mode || row.mode_name === mode);
+      const lines = scope.reduce((sum, row) => sum + row.line_count, 0);
+      const coverage = lines ? scope.reduce((sum, row) => sum + row.window_coverage_pct * row.line_count, 0) / lines : null;
+      // A share needs at least one full day of polls per line behind it.
+      const daysOfPolls = (coverage ?? 0) * days / 100, enough = daysOfPolls >= 1;
+      const items = [["good", share("good")], ["planned", share("planned")], ["unplanned", share("unplanned")]].map(([key, value]) =>
+        el("div", {class: "stat"}, el("span", {class: "key small muted", color: CATS[key].color}, CATS[key].label), enough ? el("b", {}, pct(value)) : el("span", {class: "muted"}, "Not enough data yet")));
+      items.push(el("div", {class: "stat"}, el("span", {class: "key small muted", color: "var(--coverage)"}, "Polls collected"), el("b", {}, pct(coverage))));
+      $("stats").replaceChildren(...items);
+      $("stats-basis").textContent = enough ? `Based on about ${Math.round(daysOfPolls)} ${Math.round(daysOfPolls) === 1 ? "day" : "days"} of polls per line, out of ${days}.` : `Less than one full day of polls was collected in these ${days} days.`;
+    }
+    const rampColor = (value) => RAMP[value <= 0 ? 0 : Math.min(RAMP.length - 1, 1 + Math.floor(value / 12.5))];
+    function renderHeat(rows) {
+      const cells = new Map(rows.map((row) => [`${row.weekday_index}-${row.hour_of_day}`, row]));
+      const nodes = [el("span"), ...Array.from({length: 24}, (_, h) => el("span", {}, h % 3 ? "" : String(h).padStart(2, "0")))];
+      const tableRows = [];
+      for (const [index, name] of DAYS) {
+        nodes.push(el("span", {}, name));
+        for (let h = 0; h < 24; h++) {
+          const row = cells.get(`${index}-${h}`);
+          const title = `${name} ${hour(h)}`;
+          if (!row) nodes.push(el("span", {class: "cell none", "data-tip": `${title}\nNo data collected`}));
+          else if (row.disruption_pct == null) nodes.push(el("span", {class: "cell shut", "data-tip": `${title}\nClosed`}));
+          else nodes.push(el("span", {class: "cell", color: rampColor(row.disruption_pct), "data-tip": `${pct(row.disruption_pct)} disrupted\n${title}\n${row.disrupted_observation_count.toLocaleString()} of ${row.operating_observation_count.toLocaleString()} samples`}));
+          if (row) tableRows.push([`${name} ${hour(h)}`, row.disruption_pct == null ? "Closed" : pct(row.disruption_pct), row.operating_observation_count.toLocaleString()]);
         }
-
-        if (!reliability.length) {
-          document.querySelector("#leaderboard").innerHTML = '<tr><td colspan="6" class="empty">No reliability data for this mode yet.</td></tr>';
-          document.querySelector("#line-select").innerHTML = "";
-          document.querySelector("#least-line").textContent = "—";
-          document.querySelector("#best-uptime").textContent = "—";
-          document.querySelector("#coverage").textContent = "—";
-          document.querySelector("#open-events").textContent = "—";
-          renderTrend([]);
-          document.querySelector("#events").innerHTML = '<div class="empty">No line selected.</div>';
-          return;
+      }
+      $("heat").replaceChildren(...nodes);
+      $("heat-table").replaceChildren(table("London time", [["Hour"], ["Unplanned disruption", true], ["Open samples", true]], tableRows));
+    }
+    function renderTrend(rows, days, latest) {
+      const byDay = new Map(rows.map((row) => [row.service_date, row]));
+      const dates = Array.from({length: days}, (_, i) => shiftDay(latest, i - days + 1));
+      if (!dates.some((date) => byDay.has(date))) {
+        $("trend").replaceChildren(el("p", {class: "muted"}, "Nothing was collected for this line in this window."));
+        $("trend-table").replaceChildren(); return;
+      }
+      const W = Math.max(320, $("trend").clientWidth || 960), left = 42, top = 8, plot = 170, coverTop = 218, cover = 44, H = 292;
+      const slot = (W - left) / days, bar = Math.min(24, Math.max(1.5, slot - 2));
+      const chart = svg("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Daily share of good service, planned closure and unplanned disruption, with polls collected below. Use the table view for values."});
+      for (const v of [0, 50, 100]) {
+        const y = top + plot * (1 - v / 100);
+        chart.append(svg("line", {x1: left, x2: W, y1: y, y2: y, class: "grid"}), svg("text", {x: left - 6, y: y + 4, "text-anchor": "end"}, `${v}%`));
+      }
+      chart.append(svg("text", {x: left, y: coverTop - 10}, "Polls collected"), svg("line", {x1: left, x2: W, y1: coverTop + cover, y2: coverTop + cover, class: "grid"}),
+        svg("text", {x: left - 6, y: coverTop + 8, "text-anchor": "end"}, "100%"));
+      const every = Math.ceil(days / Math.max(2, Math.floor((W - left) / 75)));
+      dates.forEach((date, i) => {
+        const row = byDay.get(date), x = left + i * slot + (slot - bar) / 2;
+        let tip = `${day(date, true)}\nNothing collected`;
+        if (row) {
+          let y = top + plot;
+          for (const [key, value] of [["good", row.observed_uptime_pct], ["planned", row.planned_closure_pct], ["unplanned", row.unplanned_disruption_pct]]) {
+            if (!value) continue;
+            const height = plot * value / 100;
+            y -= height;
+            chart.append(svg("rect", {x, y: y + (y > top + 1 ? 1 : 0), width: bar, height: Math.max(.8, height - 1.5), fill: CATS[key].color}));
+          }
+          const h = cover * row.full_day_coverage_pct / 100;
+          chart.append(svg("rect", {x, y: coverTop + cover - h, width: bar, height: h, fill: "var(--coverage)"}));
+          tip = `${day(date, true)}\n${row.observed_uptime_pct == null ? "Closed all day" : `${pct(row.observed_uptime_pct)} good service\n${pct(row.planned_closure_pct)} planned closure\n${pct(row.unplanned_disruption_pct)} unplanned disruption`}\n${pct(row.full_day_coverage_pct)} of polls collected`;
         }
-        const least = reliability[0];
-        const best = [...reliability].sort((a, b) => b.observed_uptime_pct - a.observed_uptime_pct)[0];
-        document.querySelector("#least-line").textContent = least.line_name;
-        document.querySelector("#best-uptime").textContent = `${best.observed_uptime_pct.toFixed(1)}%`;
-        document.querySelector("#coverage").textContent = `${least.coverage_pct.toFixed(1)}%`;
-        document.querySelector("#leaderboard").innerHTML = reliability.map((line) => `
-          <tr><td class="rank">#${line.reliability_rank}</td><td><strong>${escapeHtml(line.line_name)}</strong></td>
-          <td class="metric"><span class="bar"><i style="width:${line.observed_uptime_pct}%"></i></span>${line.observed_uptime_pct.toFixed(1)}%</td>
-          <td>${line.estimated_disruption_minutes.toLocaleString()} min</td><td>${line.disruption_event_count}</td>
-          <td><span class="badge ${line.coverage_quality}">${line.coverage_pct.toFixed(1)}% · ${line.coverage_quality}</span></td></tr>`).join("");
-        const selector = document.querySelector("#line-select");
-        const previous = selector.value;
-        selector.innerHTML = [...reliability].sort((a, b) => a.line_name.localeCompare(b.line_name))
-          .map((line) => `<option value="${escapeHtml(line.line_id)}">${escapeHtml(line.line_name)}</option>`).join("");
-        selector.value = [...selector.options].some((option) => option.value === previous)
-          ? previous : least.line_id;
-        await loadLineDetails();
+        if (i % every === 0 && left + i * slot < W - 30) chart.append(svg("text", {x: left + i * slot + (days <= 7 ? slot / 2 : 0), y: H - 8, "text-anchor": days <= 7 ? "middle" : "start"}, day(date)));
+        chart.append(svg("rect", {x: left + i * slot, y: top, width: slot, height: coverTop + cover - top, class: "hit", "data-tip": tip}));
+      });
+      $("trend").replaceChildren(chart);
+      $("trend-table").replaceChildren(table("Days without a row had no polls", [["Day"], ["Good", true], ["Planned", true], ["Unplanned", true], ["Polls collected", true]],
+        dates.filter((d) => byDay.has(d)).reverse().map((d) => { const r = byDay.get(d); return [day(d, true), pct(r.observed_uptime_pct), pct(r.planned_closure_pct), pct(r.unplanned_disruption_pct), pct(r.full_day_coverage_pct)]; })));
+    }
+    function renderEvents(events) {
+      $("events").replaceChildren(...events.map((event) => {
+        const how = event.event_duration_minutes == null ? "Length unknown" : `Lasted ${duration(event.event_duration_minutes)}`;
+        return el("article", {class: "event"}, state("unplanned", event.worst_status_description),
+          el("p", {class: "muted"}, `${stamp(event.event_started_at)} · ${how}, ${END[event.end_reason]}`),
+          event.latest_reason ? el("p", {}, event.latest_reason) : null);
+      }));
+      if (!events.length) $("events").replaceChildren(el("p", {class: "muted"}, "No unplanned disruption has been recorded for this line."));
+    }
+    function renderRanking(rows) {
+      const ranked = rows.filter((row) => row.reliability_rank != null).length;
+      $("rank-note").textContent = !rows.length ? "" : ranked ? (ranked < rows.length ? "Lines with under 70% of polls collected are not ranked." : "")
+        : "Not enough data yet to rank any line. Ranking starts once 70% of a week's polls are collected.";
+      $("rank-order").textContent = ranked ? "Least reliable first" : "";
+      $("ranking").replaceChildren(table("", [["Line"], ["Rank", true], ["Split"], ["Good", true], ["Planned", true], ["Unplanned", true], ["Polls collected", true]],
+        rows.map((row) => [row.line_name, row.reliability_rank == null ? "–" : String(row.reliability_rank), split(row), pct(row.observed_uptime_pct), pct(row.planned_closure_pct), pct(row.unplanned_disruption_pct), coverageText(row.coverage_pct, row.coverage_quality)])));
+    }
+    function renderModes(rows) {
+      $("modes").replaceChildren(table("", [["Mode"], ["Lines", true], ["Split"], ["Good", true], ["Planned", true], ["Unplanned", true], ["Mean recovery", true], ["Polls collected", true]],
+        rows.map((row) => [MODES[row.mode_name] ?? row.mode_name, String(row.line_count), split(row), pct(row.observed_uptime_pct), pct(row.planned_closure_pct), pct(row.unplanned_disruption_pct), row.mean_recovery_minutes == null ? "–" : duration(row.mean_recovery_minutes), pct(row.window_coverage_pct)])));
+    }
+    function fillSelect(select, options) {
+      const previous = select.value;
+      select.replaceChildren(...options.map(([value, name]) => el("option", {value}, name)));
+      if (options.some(([value]) => value === previous)) select.value = previous;
+    }
+
+    let latestDate = null, lineRequest = 0, pageRequest = 0, trendRows = [];
+    async function loadLine() {
+      const request = ++lineRequest, line = $("line").value, days = Number($("days").value);
+      if (!line || !latestDate) { renderEvents([]); $("trend").replaceChildren(el("p", {class: "muted"}, "No line history yet.")); return; }
+      const id = encodeURIComponent(line);
+      const [daily, events] = await Promise.all([getJson(`/api/v1/lines/${id}/reliability/daily?days=${days}`), getJson(`/api/v1/disruptions?line_id=${id}&limit=6`)]);
+      if (request !== lineRequest) return;
+      trendRows = daily;
+      renderTrend(daily, days, latestDate);
+      renderEvents(events);
+    }
+    async function load() {
+      const request = ++pageRequest, mode = $("mode").value, days = $("days").value;
+      const filter = mode ? `&mode_name=${encodeURIComponent(mode)}` : "";
+      document.querySelectorAll("#stats, #heat, #ranking, #modes").forEach((node) => node.classList.add("busy"));
+      try {
+        const [fresh, current, ranking, modes, mix, heat] = await Promise.all([
+          getJson("/api/v1/pipeline/freshness"), getJson("/api/v1/lines/current-status"),
+          getJson(`/api/v1/lines/reliability?min_coverage_pct=0${filter}`), getJson(`/api/v1/network/reliability-by-mode?days=${days}`),
+          getJson(`/api/v1/network/status-mix?days=${days}${filter}`), getJson(`/api/v1/network/disruption-heatmap?days=${days}${filter}`)]);
+        if (request !== pageRequest) return;
+        renderFreshness(fresh); renderBoard(current);
+        fillSelect($("mode"), [["", "All modes"], ...modes.map((row) => [row.mode_name, MODES[row.mode_name] ?? row.mode_name])]);
+        latestDate = modes.map((row) => row.last_service_date).sort().at(-1) ?? null;
+        $("window-label").textContent = latestDate ? `${day(shiftDay(latestDate, 1 - days))} to ${day(latestDate, true)}` : "";
+        renderStats(mix, modes, mode, Number(days)); renderHeat(heat); renderRanking(ranking); renderModes(modes);
+        const lines = current.filter((row) => !mode || row.mode_name === mode).sort((a, b) => a.line_name.localeCompare(b.line_name));
+        fillSelect($("line"), lines.map((row) => [row.line_id, row.line_name]));
+        await loadLine();
       } catch (error) {
-        document.querySelector("#leaderboard").innerHTML = `<tr><td colspan="6" class="error">Unable to load dashboard: ${escapeHtml(error.message)}</td></tr>`;
-        document.querySelector("#freshness").textContent = "Data unavailable";
+        if (request === pageRequest) failed(error);
+      } finally {
+        if (request === pageRequest) document.querySelectorAll(".busy").forEach((node) => node.classList.remove("busy"));
       }
     }
-    document.querySelector("#line-select").addEventListener("change", loadLineDetails);
-    document.querySelector("#days-select").addEventListener("change", loadLineDetails);
-    document.querySelector("#mode-select").addEventListener("change", loadDashboard);
-    document.querySelector("#network-days").addEventListener("change", loadDashboard);
-    loadDashboard();
-    setInterval(loadDashboard, 60000);
+    function failed(error) {
+      $("fresh-dot").className = "dot stale"; $("fresh-text").textContent = "Data unavailable";
+      showNotice(`The data could not be loaded (${error.message}). Retrying every minute.`, true);
+    }
+
+    $("ramp").replaceChildren(...RAMP.map((color) => el("i", {color})));
+    $("legend").replaceChildren(...["good", "planned", "unplanned"].map((key) => el("span", {class: "key", color: CATS[key].color}, CATS[key].label)),
+      el("span", {class: "key", color: "var(--coverage)"}, "Polls collected"), el("span", {}, "Empty = nothing collected"));
+    const tip = $("tip");
+    document.addEventListener("pointermove", (event) => {
+      const target = event.target.closest?.("[data-tip]");
+      tip.hidden = !target;
+      if (!target) return;
+      tip.textContent = target.dataset.tip;
+      tip.style.left = `${Math.max(8, Math.min(event.clientX + 14, innerWidth - tip.offsetWidth - 8))}px`;
+      tip.style.top = `${event.clientY + 18 + tip.offsetHeight > innerHeight ? event.clientY - tip.offsetHeight - 10 : event.clientY + 18}px`;
+    });
+    document.addEventListener("scroll", () => { tip.hidden = true; }, true);
+    $("line").addEventListener("change", () => loadLine().catch(failed));
+    $("days").addEventListener("change", load); $("mode").addEventListener("change", load);
+    let resizeTimer;
+    addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (latestDate) renderTrend(trendRows, Number($("days").value), latestDate); }, 150); });
+    load(); setInterval(load, 60000);
   </script>
 </body>
 </html>

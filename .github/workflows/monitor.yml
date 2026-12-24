@@ -1,0 +1,25 @@
+name: monitor
+
+# Runs outside the VPS so it also catches the whole host being down. A failed
+# run notifies through GitHub. Set the repository variable MONITOR_BASE_URL
+# after launch; without it the scheduled job is skipped.
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+jobs:
+  freshness:
+    if: vars.MONITOR_BASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check readiness and served data age
+        env:
+          MONITOR_BASE_URL: ${{ vars.MONITOR_BASE_URL }}
+        run: python3 scripts/check_public_freshness.py

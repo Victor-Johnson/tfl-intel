@@ -4,6 +4,7 @@ select
     mode_name,
     status_description,
     status_severity,
+    status_category,
     reason,
     observed_at,
     ingestion_run_id

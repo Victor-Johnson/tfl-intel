@@ -86,8 +86,9 @@ services:
         condition: service_healthy
       duckdb-permissions:
         condition: service_completed_successfully
-    entrypoint: /bin/bash
+    # Keep the image entrypoint: it gives AIRFLOW_UID a username, which Airflow needs.
     command:
+      - bash
       - -c
       - |
         set -e

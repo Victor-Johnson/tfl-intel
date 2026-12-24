@@ -26,12 +26,13 @@ async def test_dashboard_is_served(
     assert "/api/v1/lines/reliability" in response.text
     assert "/api/v1/network/status-mix" in response.text
     assert "/api/v1/network/disruption-heatmap" in response.text
-    assert "Coverage vs observed uptime" in response.text
-    assert "Mode comparison" in response.text
+    assert "/api/v1/lines/current-status" in response.text
+    assert "Not enough data yet" in response.text
+    assert "Modes compared" in response.text
     assert '<a class="bi-link"' not in response.text
     assert "/reliability/daily?days=" in response.text
-    assert "Daily reliability trend" in response.text
-    assert "Pipeline warning" in response.text
+    assert "Day by day" in response.text
+    assert "Last known status" in response.text
     assert "Data provided by Transport for London" in response.text
     assert "Unofficial portfolio project" in response.text
 

@@ -93,7 +93,7 @@ async def test_network_reliability_groups_by_mode(client: AsyncClient) -> None:
             "observed_uptime_pct": 86.0,
             "planned_closure_pct": 2.25,
             "unplanned_disruption_pct": 11.75,
-            "average_coverage_pct": 84.72,
+            "window_coverage_pct": 5.65,
             "disruption_event_count": 3,
             "mean_recovery_minutes": 27.5,
             "first_service_date": "2026-07-05",

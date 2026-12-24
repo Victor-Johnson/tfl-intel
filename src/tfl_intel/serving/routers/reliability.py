@@ -227,8 +227,19 @@ async def network_reliability_by_mode(
                 / NULLIF(SUM(filtered.operating_observations), 0),
                 2
             ) AS unplanned_disruption_pct,
-            ROUND(AVG(filtered.full_day_coverage_pct), 2)
-                AS average_coverage_pct,
+            -- Days with no polls stay in the denominator as missing evidence.
+            ROUND(LEAST(100.0, 100.0 * SUM(filtered.total_observations) / (
+                COUNT(DISTINCT filtered.line_id) * (
+                    SELECT date_diff(
+                        'minute',
+                        CAST(latest_date - CAST(? - 1 AS INTEGER) AS TIMESTAMP)
+                            AT TIME ZONE 'Europe/London',
+                        CAST(latest_date + 1 AS TIMESTAMP)
+                            AT TIME ZONE 'Europe/London'
+                    ) / 5
+                    FROM latest
+                )
+            )), 2) AS window_coverage_pct,
             events.disruption_event_count,
             ROUND(events.mean_recovery_minutes, 2) AS mean_recovery_minutes,
             MIN(filtered.service_date) AS first_service_date,
@@ -241,7 +252,7 @@ async def network_reliability_by_mode(
             events.mean_recovery_minutes
         ORDER BY filtered.mode_name
         """,
-        (days,),
+        (days, days),
     )
 
 

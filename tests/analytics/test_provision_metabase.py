@@ -190,7 +190,7 @@ def test_every_visible_column_exists_in_its_query() -> None:
     for question in QUESTIONS:
         sql = (SQL_DIR / question.filename).read_text()
         assert question.columns
-        for column in question.columns:
+        for column in (*question.columns, *question.hidden):
             assert re.search(rf"\b{column}\b", sql), (question.name, column)
 
 

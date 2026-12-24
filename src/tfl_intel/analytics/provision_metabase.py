@@ -27,8 +27,10 @@ class Question:
     size_x: int
     size_y: int
     line_filter: bool = False
-    # Result column -> reader-facing title, in display order. Others are hidden.
+    # Result column -> reader-facing title, in display order.
     columns: dict[str, str] = field(default_factory=dict)
+    # Metabase shows any table column not listed, so hide the rest by name.
+    hidden: tuple[str, ...] = ()
 
 
 QUESTIONS = (
@@ -45,6 +47,7 @@ QUESTIONS = (
             "minutes_since_latest_snapshot_run": "Minutes since last update",
             "latest_success_finished_at": "Last update",
         },
+        hidden=("ingestion_run_id", "latest_snapshot_run_status"),
     ),
     Question(
         "Find a line ID",
@@ -59,6 +62,7 @@ QUESTIONS = (
             "line_id": "Line ID",
             "status_description": "Status now",
         },
+        hidden=("mode_name", "observed_at"),
     ),
     Question(
         "Selected line now",
@@ -75,6 +79,7 @@ QUESTIONS = (
             "observation_age_minutes": "Minutes ago",
             "reason": "Reason",
         },
+        hidden=("mode_name", "observed_at", "freshness"),
     ),
     Question(
         "Your line by weekday and hour, last 90 days",
@@ -93,6 +98,12 @@ QUESTIONS = (
             "operating_samples": "Polls while open",
             "coverage_quality": "Data quality",
         },
+        hidden=(
+            "weekday_index",
+            "observed_samples",
+            "disrupted_samples",
+            "expected_samples",
+        ),
     ),
     Question(
         "Good service and polls collected, last 90 days",
@@ -133,6 +144,7 @@ QUESTIONS = (
             "observed_disruption_minutes": "Minutes seen",
             "resolution_state": "How it ended",
         },
+        hidden=("line_name", "event_ended_at", "latest_reason", "observation_count"),
     ),
 )
 
@@ -184,7 +196,8 @@ def _visualization_settings(question: Question) -> dict[str, Any]:
         return {
             "table.columns": [
                 {"name": name, "enabled": True} for name in question.columns
-            ],
+            ]
+            + [{"name": name, "enabled": False} for name in question.hidden],
             "column_settings": {
                 json.dumps(["name", name], separators=(",", ":")): {
                     "column_title": title
